@@ -3,7 +3,7 @@
 ## 0.1.0
 
 First release of the Kotlin mobile client SDK (Android, JVM), at parity with
-the browser Client SDK's session flow.
+the browser Client SDK's session flow. Licensed under the Apache License, Version 2.0.
 
 ### Features
 
