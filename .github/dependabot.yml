@@ -1,0 +1,23 @@
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directories:
+      - /
+      - /examples/smoke
+      - /examples/android-app
+    schedule:
+      interval: monthly
+    target-branch: develop
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: chore
+      include: scope
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    target-branch: develop
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: chore
+      include: scope

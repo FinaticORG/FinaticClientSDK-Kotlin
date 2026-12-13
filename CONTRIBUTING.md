@@ -1,0 +1,57 @@
+# Contributing
+
+Issue hygiene (templates, sizing, status flow) follows
+[`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md). This file covers the code.
+
+## Branches
+
+Work on a feature branch, open a pull request into `develop`, then promote
+`develop` to `main` with a pull request. Releases are cut from `main`.
+Use conventional commit subjects (`feat:`, `fix:`, `docs:`, `chore:`); the
+release changelog is written from them.
+
+## Generated vs hand-written code
+
+Files listed in `.openapi-generator/FILES` are generated; never edit them by
+hand. Everything else (`src/main/kotlin/dev/finatic/client/*.kt`, tests,
+examples, Gradle files) is hand-written.
+
+```bash
+scripts/generate.sh      # curate spec/finaticapi-v1.json and regenerate (Docker)
+scripts/check_drift.sh   # CI gate: the committed tree equals a fresh generation
+./gradlew test
+mock/run.sh client && ./gradlew -p examples/smoke run   # Prism mock smoke test
+./gradlew -p examples/android-app assembleDebug        # needs an Android SDK
+```
+
+`scripts/curate_spec.py` keeps only operations marked for SDKs, drops internal,
+portal, owner and MCP routes (and fails if any MCP marker survives), and gives
+every operation a reviewed method name. A new FinaticAPI operation fails
+curation until it gets a `METHOD_NAMES` entry. This is the `client` profile:
+every operation that needs the company API key, webhooks and user offboarding
+are removed. The Kotlin generator gets `spec/curated/client.kotlin.json`, where
+scalar unions (enum-or-string, decimal number-or-string) are collapsed to
+strings because the generator cannot decode them otherwise.
+
+## Spec updates
+
+`.github/workflows/spec-sync.yml` pins the newest FinaticAPI artifact,
+regenerates, tests, and opens a `bot/spec-sync` pull request against
+`develop`. It runs nightly and on a `repository_dispatch` event of type
+`finatic-api-spec-updated` (optional `client_payload.sha`). It needs the
+`FINATIC_API_SPEC_TOKEN` secret (contents:read on FinaticORG/FinaticAPI).
+Locally: `GH_TOKEN=... scripts/pull_spec.sh main && scripts/generate.sh`.
+
+## Releases
+
+1. Run the **Prepare release** workflow with the version. It opens
+   `chore(release): vX.Y.Z` against `main` (version bump + CHANGELOG entry).
+2. Merge it, then tag the merge commit: `git tag vX.Y.Z <sha> && git push origin vX.Y.Z`.
+3. `release.yml` verifies the tag matches `Version.kt` and `gradle.properties`,
+   runs the tests, creates the GitHub release from the CHANGELOG entry,
+   publishes `dev.finatic:finatic-client` to Maven Central (Central Portal,
+   signed) when `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`,
+   `MAVEN_GPG_PRIVATE_KEY` and `MAVEN_GPG_PASSPHRASE` are set (skipped with a
+   notice otherwise), and opens a version-sync PR to `develop`.
+
+Versions follow semver; `0.x` while the generated surface settles.

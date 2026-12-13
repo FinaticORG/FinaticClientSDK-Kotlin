@@ -1,0 +1,18 @@
+generatorName: kotlin
+library: jvm-okhttp4
+inputSpec: /work/spec/curated/client.kotlin.json
+outputDir: /work
+gitHost: github.com
+gitUserId: FinaticORG
+gitRepoId: FinaticClientSDK-Kotlin
+additionalProperties:
+  groupId: dev.finatic
+  artifactId: finatic-client
+  artifactVersion: 0.1.0
+  packageName: dev.finatic.client
+  serializationLibrary: moshi
+  dateLibrary: string
+  enumPropertyNaming: UPPERCASE
+  omitGradleWrapper: true
+  disallowAdditionalPropertiesIfNotPresent: false
+  hideGenerationTimestamp: true

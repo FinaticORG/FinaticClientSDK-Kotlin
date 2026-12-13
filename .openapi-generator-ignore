@@ -1,0 +1,11 @@
+# Hand-written in this repo; never overwritten by the generator.
+README.md
+build.gradle
+build.gradle.kts
+settings.gradle
+settings.gradle.kts
+gradle/**
+gradlew
+gradlew.bat
+docs/**
+src/test/**

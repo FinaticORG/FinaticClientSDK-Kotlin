@@ -1,0 +1,265 @@
+// Hand-written (not generated).
+package dev.finatic.client
+
+import com.squareup.moshi.Types
+import dev.finatic.client.apis.AccountGrantsApi
+import dev.finatic.client.apis.AccountsApi
+import dev.finatic.client.apis.IntegrationsApi
+import dev.finatic.client.apis.SessionApi
+import dev.finatic.client.infrastructure.ClientError
+import dev.finatic.client.infrastructure.ClientException
+import dev.finatic.client.infrastructure.Serializer
+import dev.finatic.client.infrastructure.ServerError
+import dev.finatic.client.infrastructure.ServerException
+import dev.finatic.client.models.FinaticEnvironment
+import dev.finatic.client.models.SessionStartRequest
+import dev.finatic.client.models.SessionStatus
+import okhttp3.OkHttpClient
+
+/** Live or sandbox data (`X-Finatic-Environment`). Broker paper/sim accounts stay live. */
+enum class Environment(val wire: String) { LIVE("live"), SANDBOX("sandbox") }
+
+/** Result of [FinaticClient.startSession]. */
+data class FinaticSession(
+    val sessionId: String,
+    val companyId: String,
+    /** Set only when [authenticated]. */
+    val userId: String?,
+    val status: SessionStatus,
+    /** True for an `active` session carrying the server-authoritative user id; account reads need it. */
+    val authenticated: Boolean,
+    val providedUserIdRejected: Boolean,
+    val portalConnectionManagementPending: Boolean,
+)
+
+/**
+ * Finatic mobile client. Session-based: your backend mints a one-time token with its
+ * company API key (server SDK `getToken`) and hands it to the app. No API key ever
+ * lives in the app.
+ *
+ * Calls are blocking; run them off the main thread (for example
+ * `withContext(Dispatchers.IO)`).
+ *
+ * [userAgent] must stay stable for the life of a session: sessions are device-bound
+ * (User-Agent, Accept-Language, Sec-CH-UA, Sec-CH-UA-Platform).
+ */
+class FinaticClient @JvmOverloads constructor(
+    baseUrl: String = DEFAULT_BASE_URL,
+    val environment: Environment? = null,
+    maxRetries: Int = FinaticRetry.DEFAULT_MAX_RETRIES,
+    val userAgent: String = FinaticSdk.HEADER_VALUE,
+    base: OkHttpClient = OkHttpClient(),
+) {
+    companion object {
+        const val DEFAULT_BASE_URL = "https://api.finatic.dev"
+    }
+
+    val baseUrl: String = baseUrl.trimEnd('/')
+
+    @Volatile
+    var sessionId: String? = null
+        private set
+
+    @Volatile
+    var companyId: String? = null
+        private set
+
+    @Volatile
+    var userId: String? = null
+        private set
+
+    /**
+     * OkHttp client used by every generated API: adds X-Finatic-SDK, the stable
+     * User-Agent, x-session-id and X-Finatic-Environment, and retries idempotent requests.
+     */
+    val http: OkHttpClient = base.newBuilder()
+        .addInterceptor { chain ->
+            val original = chain.request()
+            val builder = original.newBuilder()
+                .header(FinaticSdk.HEADER_NAME, FinaticSdk.HEADER_VALUE)
+                .header("User-Agent", userAgent)
+            sessionId?.let { builder.header("x-session-id", it) }
+            if (environment != null && original.header("X-Finatic-Environment") == null) {
+                builder.header("X-Finatic-Environment", environment.wire)
+            }
+            chain.proceed(builder.build())
+        }
+        .addInterceptor(FinaticRetryInterceptor(maxRetries))
+        .build()
+
+    /** Generated account, order, position, balance and transaction operations. */
+    val accounts: AccountsApi by lazy { AccountsApi(this.baseUrl, http) }
+    val accountGrants: AccountGrantsApi by lazy { AccountGrantsApi(this.baseUrl, http) }
+    val session: SessionApi by lazy { SessionApi(this.baseUrl, http) }
+    val integrations: IntegrationsApi by lazy { IntegrationsApi(this.baseUrl, http) }
+
+    private fun sessionEnvironment(): FinaticEnvironment? = when (environment) {
+        Environment.LIVE -> FinaticEnvironment.LIVE
+        Environment.SANDBOX -> FinaticEnvironment.SANDBOX
+        null -> null
+    }
+
+    /**
+     * Exchange the one-time token from your backend (90-second TTL) for a session.
+     * Pass the portal user id to resume an authenticated session for account reads.
+     */
+    @JvmOverloads
+    fun startSession(oneTimeToken: String, userId: String? = null): FinaticSession {
+        require(oneTimeToken.isNotBlank()) { "oneTimeToken is required (mint it on your backend)" }
+        val envelope = finaticCall {
+            session.startSession(
+                oneTimeToken,
+                xFinaticEnvironment = sessionEnvironment(),
+                sessionStartRequest = userId?.let { SessionStartRequest(userId = it) },
+            )
+        }
+        envelope.error?.let { throw envelopeException(it, envelope.traceId) }
+        val data = envelope.success?.`data` ?: throw FinaticApiException(0, null, "start session returned no data", envelope.traceId, emptyMap())
+        val authenticated = data.status == SessionStatus.ACTIVE && !data.userId.isNullOrEmpty()
+        val result = FinaticSession(
+            sessionId = data.sessionId,
+            companyId = data.companyId,
+            userId = if (authenticated) data.userId else null,
+            status = data.status,
+            authenticated = authenticated,
+            providedUserIdRejected = data.providedUserIdRejected == true,
+            portalConnectionManagementPending = data.portalConnectionManagementPending == true,
+        )
+        this.sessionId = result.sessionId
+        this.companyId = result.companyId
+        this.userId = result.userId
+        return result
+    }
+
+    /** Reuse a session id you persisted (for example in EncryptedSharedPreferences). */
+    fun setSession(sessionId: String) {
+        this.sessionId = sessionId
+    }
+
+    /** Forget the session. */
+    fun clearSession() {
+        sessionId = null
+        companyId = null
+        userId = null
+    }
+
+    private fun requireSession(): String =
+        sessionId ?: throw IllegalStateException("Session not started. Call startSession() first.")
+
+    /** Hosted Connect URL for the current session. Open it in a Custom Tab / ASWebAuthenticationSession; treat it as secret. */
+    @JvmOverloads
+    fun getPortalUrl(options: PortalOptions = PortalOptions()): String {
+        val id = requireSession()
+        val envelope = finaticCall { session.getPortalUrl(id, sessionEnvironment()) }
+        envelope.error?.let { throw envelopeException(it, envelope.traceId) }
+        val url = envelope.success?.`data`?.portalUrl
+            ?: throw FinaticApiException(0, null, "Invalid portal URL response: missing portal_url", envelope.traceId, emptyMap())
+        return PortalUrls.build(url, options)
+    }
+
+    /** The user id bound to the current session (after Connect completes). */
+    fun getSessionUser(): String {
+        val id = requireSession()
+        val envelope = finaticCall { session.getSessionUser(id, sessionEnvironment()) }
+        envelope.error?.let { throw envelopeException(it, envelope.traceId) }
+        val user = envelope.success?.`data`?.userId
+            ?: throw FinaticApiException(0, null, "session has no user yet", envelope.traceId, emptyMap())
+        userId = user
+        return user
+    }
+
+    // Pagination (blocking sequences; each page is fetched lazily).
+
+    /** Every order of an account, following `meta.next_page_token`. */
+    @JvmOverloads
+    fun orders(accountId: String, limit: Int? = null) = Pages.byToken { token ->
+        val e = finaticCall { accounts.listOrders(uuid(accountId), limit = limit, offset = null, pageToken = token) }
+        e.error?.let { throw envelopeException(it, e.traceId) }
+        Pages.Page(e.success?.`data`.orEmpty(), e.success?.meta)
+    }
+
+    /** Every position of an account. */
+    @JvmOverloads
+    fun positions(accountId: String, limit: Int? = null) = Pages.byToken { token ->
+        val e = finaticCall { accounts.listPositions(uuid(accountId), limit = limit, offset = null, pageToken = token) }
+        e.error?.let { throw envelopeException(it, e.traceId) }
+        Pages.Page(e.success?.`data`.orEmpty(), e.success?.meta)
+    }
+
+    /** Every balance row of an account. */
+    @JvmOverloads
+    fun balances(accountId: String, limit: Int? = null) = Pages.byToken { token ->
+        val e = finaticCall { accounts.listBalances(uuid(accountId), limit = limit, offset = null, pageToken = token) }
+        e.error?.let { throw envelopeException(it, e.traceId) }
+        Pages.Page(e.success?.`data`.orEmpty(), e.success?.meta)
+    }
+
+    /** Every transaction of an account. */
+    @JvmOverloads
+    fun transactions(accountId: String, limit: Int? = null) = Pages.byToken { token ->
+        val e = finaticCall { accounts.listTransactions(uuid(accountId), limit = limit, offset = null, pageToken = token) }
+        e.error?.let { throw envelopeException(it, e.traceId) }
+        Pages.Page(e.success?.`data`.orEmpty(), e.success?.meta)
+    }
+
+    /** Every row of an account resource (`GET /api/v1/accounts/{accountId}/{resource}`). */
+    @JvmOverloads
+    fun accountResource(accountId: String, resource: String, limit: Int? = null) = Pages.byToken { token ->
+        val e = finaticCall { accounts.getAccountResource(uuid(accountId), resource, limit = limit, offset = null, pageToken = token) }
+        e.error?.let { throw envelopeException(it, e.traceId) }
+        Pages.Page(e.success?.`data`.orEmpty(), e.success?.meta)
+    }
+
+    /** Every fill of an order, following `meta.next_offset` (limit <= 1000). */
+    @JvmOverloads
+    fun orderFills(accountId: String, orderId: String, limit: Int? = null) = Pages.byOffset { offset ->
+        val e = finaticCall { accounts.listOrderFills(uuid(accountId), orderId, limit = limit, offset = offset.takeIf { it > 0 }) }
+        e.error?.let { throw envelopeException(it, e.traceId) }
+        Pages.Page(e.success?.`data`.orEmpty(), e.success?.meta)
+    }
+
+    private fun uuid(accountId: String): java.util.UUID = try {
+        java.util.UUID.fromString(accountId)
+    } catch (e: IllegalArgumentException) {
+        throw IllegalArgumentException("accountId must be a UUID: $accountId", e)
+    }
+}
+
+private val errorMapType = Types.newParameterizedType(Map::class.java, String::class.java, Any::class.java)
+
+internal fun envelopeException(error: Map<String, Any?>, traceId: String?, statusCode: Int = 0, cause: Throwable? = null) =
+    FinaticApiException(
+        statusCode = statusCode,
+        code = error["code"] as? String,
+        apiMessage = (error["message"] as? String) ?: "request failed",
+        traceId = traceId,
+        details = error,
+        cause = cause,
+    )
+
+/** Runs a generated call, turning generated HTTP exceptions into [FinaticApiException]. */
+fun <T> finaticCall(block: () -> T): T {
+    try {
+        return block()
+    } catch (e: ClientException) {
+        throw httpException(e.statusCode, (e.response as? ClientError<*>)?.body as? String, e)
+    } catch (e: ServerException) {
+        throw httpException(e.statusCode, (e.response as? ServerError<*>)?.body as? String, e)
+    }
+}
+
+private fun httpException(status: Int, body: String?, cause: Throwable): FinaticApiException {
+    val parsed: Map<String, Any?>? = try {
+        body?.let { Serializer.moshi.adapter<Map<String, Any?>>(errorMapType).fromJson(it) }
+    } catch (_: Exception) {
+        null
+    }
+    @Suppress("UNCHECKED_CAST")
+    val error = parsed?.get("error") as? Map<String, Any?>
+    val traceId = parsed?.get("trace_id") as? String
+    return if (error != null) {
+        envelopeException(error, traceId, status, cause)
+    } else {
+        FinaticApiException(status, null, body?.take(500)?.ifBlank { null } ?: "HTTP $status", traceId, mapOf("body" to body), cause)
+    }
+}

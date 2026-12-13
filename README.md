@@ -1,0 +1,150 @@
+# Finatic Client SDK (Kotlin)
+
+Kotlin SDK for embedding Finatic in **Android and JVM apps**. It is
+session-based: your backend keeps the company API key and mints a 90-second
+one-time token; the app exchanges it for a session, opens hosted Connect, and
+reads the user's granted accounts. No API key ever ships in the app (the SDK
+has no API-key surface at all).
+
+## Install
+
+```kotlin
+dependencies {
+    implementation("dev.finatic:finatic-client:0.1.0")
+}
+```
+
+JVM 11+ bytecode. Android: minSdk 26, or minSdk 24+ with
+[core library desugaring](https://developer.android.com/studio/write/java8-support#library-desugaring)
+enabled (the JSON layer references `java.time`). Add the `INTERNET` permission.
+
+## Quick start
+
+```kotlin
+import dev.finatic.client.FinaticClient
+import dev.finatic.client.PortalOptions
+
+// One client per signed-in user. Keep the User-Agent stable: sessions are device-bound.
+val finatic = FinaticClient(userAgent = "MyApp/1.4 (Android ${Build.VERSION.RELEASE})")
+
+// Calls are blocking; run them off the main thread.
+withContext(Dispatchers.IO) {
+    // 1. Your backend calls the server SDK's getToken() and returns the one-time token.
+    val token = myBackend.finaticToken()
+
+    // 2. Start a session and open Connect (Custom Tab).
+    finatic.startSession(token)
+    val portalUrl = finatic.getPortalUrl(PortalOptions(mode = "dark"))
+    // CustomTabsIntent.Builder().build().launchUrl(context, Uri.parse(portalUrl))
+
+    // 3. Later (new token from your backend), resume as the portal user and read.
+    val session = finatic.startSession(myBackend.finaticToken(), userId = portalUserId)
+    check(session.authenticated) { "session is ${session.status}" }
+    val accounts = finatic.accounts.listAccounts().success?.data.orEmpty()
+    for (position in finatic.positions(accounts.first()["accountId"] as String)) {
+        println("${position.securityId} ${position.quantity}")
+    }
+}
+```
+
+Runnable examples: [`examples/smoke`](examples/smoke/src/main/kotlin/Smoke.kt)
+(JVM) and [`examples/android-app`](examples/android-app) (Android app built in
+CI against this checkout).
+
+## Auth model
+
+| Credential | Where it lives | Used for |
+|------------|----------------|----------|
+| Company API key | Your backend only (server SDK) | Minting one-time tokens |
+| One-time token | Fetched by the app from your backend, 90-second TTL | `startSession` |
+| Session id (`x-session-id`) | Held by `FinaticClient` after `startSession` | Account reads and orders |
+
+`startSession(token, userId)` reports `authenticated` separately from success:
+account reads need an `active` session carrying the server-authoritative user
+id. The result also exposes `status`, `providedUserIdRejected` and
+`portalConnectionManagementPending`. Persist `sessionId` securely (for example
+EncryptedSharedPreferences) and restore it with `setSession(id)`;
+`getSessionUser()` returns the user bound to the session after Connect.
+
+`Environment.SANDBOX` (constructor `environment`) sends
+`X-Finatic-Environment: sandbox` for Finatic synthetic data. Broker paper/sim
+accounts stay live.
+
+Every generated operation is on `finatic.accounts`, `finatic.accountGrants`,
+`finatic.session` and `finatic.integrations`; they all use `finatic.http`, so
+the session, SDK header and retry policy apply. Order commands take an
+`idempotencyKey`; set one so the call is safe to retry.
+
+## Embed Connect
+
+`getPortalUrl(PortalOptions(...))` returns the hosted Connect URL for the
+current session. Options: `theme` / `customTheme`, `brokers`, `kind`
+(`broker`/`exchange`), `assetClasses`, `capabilities`, `stage`, `email`,
+`mode`. Open it in a Custom Tab and treat the full URL as secret. Your backend
+learns about new grants from the `account.grant.created` webhook (server SDKs
+verify webhooks; this SDK has no webhook surface).
+
+## Errors and retries
+
+API errors throw `FinaticApiException` (`statusCode`, `code`, `apiMessage`,
+`traceId`, `details`), both for `{"error": ...}` envelopes and non-2xx
+responses. Use `finaticCall { finatic.accounts.getOrder(...) }` to get the
+same typed error from a generated call. Network failures surface as
+`IOException`.
+
+Requests are retried on 429/502/503/504 and connection errors: GET/HEAD/OPTIONS
+always, writes only when they carry an `Idempotency-Key`. Writes without one
+are never retried. Backoff is exponential with full jitter (0.5 s base, 8 s
+cap) and `Retry-After` is honored up to 60 seconds; a longer `Retry-After`
+returns the response. Configure with `FinaticClient(maxRetries = n)` (default
+3; `0` disables). `FinaticRetryInterceptor` is public if you build your own
+OkHttp client.
+
+## Pagination
+
+```kotlin
+for (order in finatic.orders(accountId)) println(order.orderId)
+val firstFill = finatic.orderFills(accountId, orderId).firstOrNull()
+```
+
+`orders`, `positions`, `balances`, `transactions` and `accountResource` are
+lazy `Sequence`s that follow `meta.next_page_token`; `orderFills` follows
+`meta.next_offset`. Pages are fetched as iteration reaches them (blocking), and
+iteration stops on a repeated token or a non-advancing offset.
+
+## SDK identification
+
+Each request sends `X-Finatic-SDK: finatic-client-kotlin/<version>` so Finatic
+can tell which SDK versions are in use. It carries no user data. The default
+User-Agent is the same value; pass your own stable `userAgent` if you prefer.
+
+## Package layout
+
+| Path | Role |
+|------|------|
+| `src/main/kotlin/dev/finatic/client/*.kt` | Hand-written client, retries, pagination, Connect URL, errors |
+| `src/main/kotlin/dev/finatic/client/{apis,models,infrastructure}` | Generated from the FinaticAPI OpenAPI contract (openapi-generator 7.18.0, kotlin jvm-okhttp4 + moshi) |
+| `spec/` | Pinned FinaticAPI artifact (+ sha256 provenance) and the curated client spec |
+| `scripts/` | `generate.sh`, `check_drift.sh`, `pull_spec.sh`, release helpers |
+
+Decimal and enum-or-string fields (quantities, prices, statuses, sides) are
+typed as `String` in the generated models: the API sends decimals as strings,
+and new enum values do not break decoding.
+
+## Common commands
+
+| Task | Command |
+|------|---------|
+| Test | `./gradlew test` |
+| Regenerate | `scripts/generate.sh` (needs Docker) |
+| Drift check | `scripts/check_drift.sh` |
+| Smoke vs mock | `mock/run.sh client && ./gradlew -p examples/smoke run` |
+| Android example | `./gradlew -p examples/android-app assembleDebug` |
+
+## Documentation
+
+- Quick start: https://finatic.dev/docs/quick-start/quick-start
+- Embed Connect: https://finatic.dev/docs/quick-start/account-grants
+- API reference: https://finatic.dev/docs/api-reference
+- Browser Client SDK: https://github.com/FinaticORG/FinaticClientSDK
+- Server SDKs (token minting, webhooks): https://github.com/FinaticORG/FinaticServerSDK-Python, https://github.com/FinaticORG/FinaticServerSDK-Node
