@@ -73,8 +73,25 @@ accounts stay live.
 
 Every generated operation is on `finatic.accounts`, `finatic.accountGrants`,
 `finatic.session` and `finatic.integrations`; they all use `finatic.http`, so
-the session, SDK header and retry policy apply. Order commands take an
-`idempotencyKey`; set one so the call is safe to retry.
+the session, SDK header and retry policy apply.
+
+## Trading
+
+Fetch the broker's order schema, then send an idempotent command. The order is a
+free-form map, so provider-specific fields are sent as given:
+
+```kotlin
+val schemas = finatic.accounts.getOrderSchemas(UUID.fromString(accountId), action = "place")
+val result = finatic.placeOrder(
+    accountId,
+    mapOf("symbol" to "AAPL", "side" to "BUY", "orderType" to "MARKET", "quantity" to "1"),
+    idempotencyKey = "partner-order-123",
+)
+finatic.modifyOrder(accountId, result.order.orderId, mapOf("quantity" to "2"), idempotencyKey = "partner-order-123-m1")
+```
+
+`placeOrder` / `modifyOrder` wrap the map as `{"order": ...}` and require an
+`idempotencyKey` (which also makes them safe to retry).
 
 ## Embed Connect
 
@@ -128,9 +145,12 @@ User-Agent is the same value; pass your own stable `userAgent` if you prefer.
 | `spec/` | Pinned FinaticAPI artifact (+ sha256 provenance) and the curated client spec |
 | `scripts/` | `generate.sh`, `check_drift.sh`, `pull_spec.sh`, release helpers |
 
-Decimal and enum-or-string fields (quantities, prices, statuses, sides) are
-typed as `String` in the generated models: the API sends decimals as strings,
-and new enum values do not break decoding.
+Fields the contract types as decimal-or-string or enum-or-string (quantities,
+prices, order statuses and sides) are `String` in the generated models, so
+string decimals and new values decode. Fields the contract declares as a closed
+enum (for example the command result's `action`) are Kotlin enums and reject
+unknown values. Order payloads (`AccountOrderCommandRequest.order`) are
+`Map<String, Any>` so provider-specific fields are never dropped.
 
 ## Common commands
 

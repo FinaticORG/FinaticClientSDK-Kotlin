@@ -15,7 +15,6 @@
 
 package dev.finatic.client.models
 
-import dev.finatic.client.models.AccountOrderPayload
 
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
@@ -33,7 +32,7 @@ data class AccountOrderCommandRequest (
 
     /* Broker-specific order payload. Provider-specific fields are accepted and preserved. */
     @Json(name = "order")
-    val order: AccountOrderPayload,
+    val order: kotlin.collections.Map<kotlin.String, kotlin.Any>,
 
     @Json(name = "broker")
     val broker: kotlin.String? = null,
