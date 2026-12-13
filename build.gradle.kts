@@ -47,8 +47,8 @@ mavenPublishing {
         url.set("https://github.com/FinaticORG/FinaticClientSDK-Kotlin")
         licenses {
             license {
-                name.set("Finatic Proprietary License")
-                url.set("https://github.com/FinaticORG/FinaticClientSDK-Kotlin/blob/main/LICENSE")
+                name.set("Apache-2.0")
+                url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
                 distribution.set("repo")
             }
         }
