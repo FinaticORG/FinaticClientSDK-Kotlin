@@ -375,7 +375,20 @@ def kotlin_variant(spec: dict) -> dict:
                 walk(value)
 
     walk(out)
+    # The generator drops additionalProperties on typed models, which would lose
+    # every provider order field (symbol, quantity, side, ...). Send the order
+    # as a free-form map instead; the API validates it against the order schema.
+    for name in KOTLIN_FREEFORM:
+        if name in schemas:
+            schemas[name] = {
+                "type": "object",
+                "additionalProperties": True,
+                "description": schemas[name].get("description", ""),
+            }
     return out
+
+
+KOTLIN_FREEFORM = ("AccountOrderPayload",)
 
 
 def language_variant(spec30: dict, names: list[str]) -> dict:
