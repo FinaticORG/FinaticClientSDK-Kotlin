@@ -20,6 +20,9 @@ the browser Client SDK's session flow.
   backoff, `Retry-After` honored up to 60 s; `maxRetries` (default 3).
 - Lazy pagination `Sequence`s: `orders`, `positions`, `balances`,
   `transactions`, `accountResource` (page tokens) and `orderFills` (offsets).
+- `placeOrder` / `modifyOrder` helpers (required `idempotencyKey`); order
+  payloads are free-form maps so standard and provider-specific fields are both
+  sent.
 - Typed `FinaticApiException` for error envelopes and HTTP errors.
 - `X-Finatic-SDK: finatic-client-kotlin/<version>` and a stable User-Agent on
   every request; `X-Finatic-Environment` from the configured environment.

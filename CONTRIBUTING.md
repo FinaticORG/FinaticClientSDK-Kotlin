@@ -31,7 +31,9 @@ curation until it gets a `METHOD_NAMES` entry. This is the `client` profile:
 every operation that needs the company API key, webhooks and user offboarding
 are removed. The Kotlin generator gets `spec/curated/client.kotlin.json`, where
 scalar unions (enum-or-string, decimal number-or-string) are collapsed to
-strings because the generator cannot decode them otherwise.
+strings because the generator cannot decode them otherwise, and
+`AccountOrderPayload` becomes a free-form map because the generator drops
+`additionalProperties` (which would lose every provider order field).
 
 ## Spec updates
 

@@ -37,33 +37,6 @@
       "AccountOrderPayload": {
         "additionalProperties": true,
         "description": "Provider order payload with additive Finatic instrument identity.",
-        "properties": {
-          "finaticInstrumentId": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Canonical Finatic instrument id used for exact contract resolution. This is additive to provider-native identifiers.",
-            "title": "Finaticinstrumentid"
-          },
-          "instrumentId": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Provider-native instrument id, preserved alongside finaticInstrumentId when supplied.",
-            "title": "Instrumentid"
-          }
-        },
-        "title": "AccountOrderPayload",
         "type": "object"
       },
       "AccountOrderSchemaResponse": {

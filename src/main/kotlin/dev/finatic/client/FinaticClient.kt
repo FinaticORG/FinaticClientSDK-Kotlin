@@ -11,6 +11,8 @@ import dev.finatic.client.infrastructure.ClientException
 import dev.finatic.client.infrastructure.Serializer
 import dev.finatic.client.infrastructure.ServerError
 import dev.finatic.client.infrastructure.ServerException
+import dev.finatic.client.models.AccountOrderCommandRequest
+import dev.finatic.client.models.FDXBrokerOrderCommandResult
 import dev.finatic.client.models.FinaticEnvironment
 import dev.finatic.client.models.SessionStartRequest
 import dev.finatic.client.models.SessionStatus
@@ -166,6 +168,29 @@ class FinaticClient @JvmOverloads constructor(
             ?: throw FinaticApiException(0, null, "session has no user yet", envelope.traceId, emptyMap())
         userId = user
         return user
+    }
+
+    /**
+     * Place an order. [order] is the broker order payload (standard fields such as
+     * `symbol`, `side`, `orderType`, `quantity` plus any provider-specific fields; see
+     * `accounts.getOrderSchemas`). It is sent as `{"order": ...}`. [idempotencyKey] is
+     * required and makes the call safe to retry.
+     */
+    @JvmOverloads
+    fun placeOrder(accountId: String, order: Map<String, Any>, idempotencyKey: String, broker: String? = null): FDXBrokerOrderCommandResult {
+        require(idempotencyKey.isNotBlank()) { "idempotencyKey is required" }
+        val e = finaticCall { accounts.placeOrder(uuid(accountId), idempotencyKey, AccountOrderCommandRequest(order = order, broker = broker)) }
+        e.error?.let { throw envelopeException(it, e.traceId) }
+        return e.success?.`data` ?: throw FinaticApiException(0, null, "place order returned no data", e.traceId, emptyMap())
+    }
+
+    /** Modify an order (cancel-replace where the broker has no native modify). Same payload rules as [placeOrder]. */
+    @JvmOverloads
+    fun modifyOrder(accountId: String, orderId: String, order: Map<String, Any>, idempotencyKey: String, broker: String? = null): FDXBrokerOrderCommandResult {
+        require(idempotencyKey.isNotBlank()) { "idempotencyKey is required" }
+        val e = finaticCall { accounts.modifyOrder(uuid(accountId), orderId, idempotencyKey, AccountOrderCommandRequest(order = order, broker = broker)) }
+        e.error?.let { throw envelopeException(it, e.traceId) }
+        return e.success?.`data` ?: throw FinaticApiException(0, null, "modify order returned no data", e.traceId, emptyMap())
     }
 
     // Pagination (blocking sequences; each page is fetched lazily).
