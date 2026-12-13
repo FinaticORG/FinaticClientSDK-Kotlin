@@ -16,7 +16,8 @@ dependencies {
 
 JVM 11+ bytecode. Android: minSdk 26, or minSdk 24+ with
 [core library desugaring](https://developer.android.com/studio/write/java8-support#library-desugaring)
-enabled (the JSON layer references `java.time`). Add the `INTERNET` permission.
+enabled (the JSON layer references `java.time`). Add the `INTERNET` permission;
+OkHttp 5 brings AndroidX artifacts, so keep `android.useAndroidX=true`.
 
 ## Quick start
 
