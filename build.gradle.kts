@@ -1,7 +1,7 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
-    kotlin("jvm") version "2.2.20"
+    kotlin("jvm") version "2.5.0"
     id("com.vanniktech.maven.publish") version "0.34.0"
 }
 
@@ -22,7 +22,7 @@ dependencies {
     api("com.squareup.okhttp3:okhttp:5.1.0")
     implementation("com.squareup.moshi:moshi-kotlin:1.15.2")
     implementation("com.squareup.moshi:moshi-adapters:1.15.2")
-    implementation("org.jetbrains.kotlin:kotlin-reflect:2.5.0")
+    implementation(kotlin("reflect"))
 
     testImplementation(kotlin("test"))
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
