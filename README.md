@@ -169,3 +169,9 @@ unknown values. Order payloads (`AccountOrderCommandRequest.order`) are
 - API reference: https://finatic.dev/docs/api-reference
 - Browser Client SDK: https://github.com/FinaticORG/FinaticClientSDK
 - Server SDKs (token minting, webhooks): https://github.com/FinaticORG/FinaticServerSDK-Python, https://github.com/FinaticORG/FinaticServerSDK-Node
+
+## License
+
+Licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE).
+The license covers this SDK only; use of the Finatic API and service is subject
+to Finatic's terms of service.
