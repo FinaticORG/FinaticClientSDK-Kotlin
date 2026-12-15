@@ -10,7 +10,7 @@ has no API-key surface at all).
 
 ```kotlin
 dependencies {
-    implementation("dev.finatic:finatic-client:0.2.0")
+    implementation("dev.finatic:finatic-client:0.3.0")
 }
 ```
 
