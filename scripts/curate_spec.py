@@ -66,6 +66,19 @@ METHOD_NAMES = {
     "finaticV1GetAccountsAccountIdRiskStatus": "getRiskStatus",
     "finaticV1GetAccountsAccountIdTransactions": "listTransactions",
     "finaticV1GetAccountsAccountIdResource": "getAccountResource",
+    "finaticV1GetAccountsAllocation": "getAllocation",
+    "finaticV1GetAccountsHistory": "getValueHistory",
+    "finaticV1GetAccountsRealizedPnl": "getRealizedPnl",
+    "finaticV1GetAccountsAccountIdAllocation": "getAccountAllocation",
+    "finaticV1GetAccountsAccountIdFills": "listFills",
+    "finaticV1GetAccountsAccountIdHistory": "getAccountValueHistory",
+    "finaticV1GetAccountsAccountIdRealizedPnl": "getAccountRealizedPnl",
+    "finaticV1DeleteCompanyMtIngestHost": "removeMtIngestHost",
+    "finaticV1PutCompanyMtIngestHost": "setMtIngestHost",
+    "finaticV1GetCompanyMtIngestHostStatus": "getMtIngestHostStatus",
+    "finaticV1PostCompanyMtIngestHostVerify": "verifyMtIngestHost",
+    "finaticV1GetIntegrationsBrokerOrderSchema": "getPublicOrderSchema",
+    "finaticV1PostRealtimeTicket": "createRealtimeTicket",
     "finaticV1GetIntegrations": "listIntegrations",
     "finaticV1PostSessionInit": "initSession",
     "finaticV1GetSessionPortal": "getPortalUrl",
@@ -375,6 +388,17 @@ def kotlin_variant(spec: dict) -> dict:
                 walk(value)
 
     walk(out)
+    # jvm-okhttp4 emits collectionDelimiter() for array-typed header parameters
+    # (If-None-Match) without importing it. Send those headers as plain strings.
+    for item in out["paths"].values():
+        for op in item.values():
+            if not isinstance(op, dict):
+                continue
+            for param in op.get("parameters", []):
+                schema = param.get("schema", {})
+                members = [schema] + schema.get("anyOf", []) + schema.get("oneOf", [])
+                if param.get("in") == "header" and any(m.get("type") == "array" for m in members):
+                    param["schema"] = {"type": "string"}
     # The generator drops additionalProperties on typed models, which would lose
     # every provider order field (symbol, quantity, side, ...). Send the order
     # as a free-form map instead; the API validates it against the order schema.
@@ -388,7 +412,9 @@ def kotlin_variant(spec: dict) -> dict:
     return out
 
 
-KOTLIN_FREEFORM = ("AccountOrderPayload",)
+# Rows stay free-form maps (as before) so pagination helpers do not depend on
+# per-resource generated models.
+KOTLIN_FREEFORM = ("AccountOrderPayload", "FDXV1Account", "FDXV1Balance", "FDXV1Transaction")
 
 
 def language_variant(spec30: dict, names: list[str]) -> dict:
@@ -410,6 +436,13 @@ def assert_no_mcp(spec: dict, profile: str) -> None:
     bad += [p for p in spec["paths"] if p.startswith(FORBIDDEN_PATH_PREFIX)]
     if bad:
         sys.exit(f"{profile}: forbidden MCP surface survived curation: {bad}")
+    if profile == "client":
+        # Security-scheme descriptions may mention how a *server* obtains a session
+        # (x-api-key); only operations, parameters and schemes themselves count.
+        scrubbed = copy.deepcopy(spec)
+        for scheme in scrubbed.get("components", {}).get("securitySchemes", {}).values():
+            scheme.pop("description", None)
+        blob = json.dumps(scrubbed).encode()
     if profile == "client" and ("x-api-key" in blob.decode().lower() or "FinaticCompanyApiKey" in blob.decode()):
         sys.exit("client: company API key surface survived curation")
 

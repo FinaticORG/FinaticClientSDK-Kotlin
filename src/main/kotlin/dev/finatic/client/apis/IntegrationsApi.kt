@@ -21,6 +21,7 @@ import okhttp3.HttpUrl
 
 import dev.finatic.client.models.CatalogEnvironment
 import dev.finatic.client.models.FinaticAPIErrorResponse
+import dev.finatic.client.models.ObjectEnvelope
 import dev.finatic.client.models.PublicIntegrationCatalogEnvelope
 
 import com.squareup.moshi.Json
@@ -48,10 +49,116 @@ open class IntegrationsApi(basePath: kotlin.String = defaultBasePath, client: Ca
     }
 
     /**
+     * enum for parameter action
+     */
+     enum class ActionGetPublicOrderSchema(val value: kotlin.String) {
+         @Json(name = "place") PLACE("place"),
+         @Json(name = "modify") MODIFY("modify"),
+         @Json(name = "cancel") CANCEL("cancel");
+
+        /**
+         * Override [toString()] to avoid using the enum variable name as the value, and instead use
+         * the actual value defined in the API spec file.
+         *
+         * This solves a problem when the variable name and its value are different, and ensures that
+         * the client sends the correct enum values to the server always.
+         */
+        override fun toString(): kotlin.String = "$value"
+     }
+
+    /**
+     * GET /api/v1/integrations/{broker}/order-schema
+     * Get Public Order Schema
+     * Return a broker&#39;s order schema and examples without authentication.  Same developer-facing schema as &#x60;&#x60;GET /api/v1/accounts/{accountId}/ order-schemas&#x60;&#x60;, plus order types, time in force values, required fields and validated example bodies per asset type. It is broker-wide: a connected account can be narrower (see &#x60;&#x60;accountScope&#x60;&#x60;). Every broker and asset class the public catalog lists with trading is served.
+     * @param broker Integration id, e.g. robinhood or tasty_trade.
+     * @param action Order action the schema describes. (optional, default to Action.PLACE)
+     * @param assetType Only this asset type, e.g. equity_option (place only). (optional)
+     * @return ObjectEnvelope
+     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IOException Rethrows the OkHttp execute method exception
+     * @throws UnsupportedOperationException If the API returns an informational or redirection response
+     * @throws ClientException If the API returns a client error response
+     * @throws ServerException If the API returns a server error response
+     */
+    @Suppress("UNCHECKED_CAST")
+    @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
+    fun getPublicOrderSchema(broker: kotlin.String, action: ActionGetPublicOrderSchema? = ActionGetPublicOrderSchema.PLACE, assetType: kotlin.String? = null) : ObjectEnvelope {
+        val localVarResponse = getPublicOrderSchemaWithHttpInfo(broker = broker, action = action, assetType = assetType)
+
+        return when (localVarResponse.responseType) {
+            ResponseType.Success -> (localVarResponse as Success<*>).data as ObjectEnvelope
+            ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
+            ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
+            ResponseType.ClientError -> {
+                val localVarError = localVarResponse as ClientError<*>
+                throw ClientException("Client error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
+            }
+            ResponseType.ServerError -> {
+                val localVarError = localVarResponse as ServerError<*>
+                throw ServerException("Server error : ${localVarError.statusCode} ${localVarError.message.orEmpty()} ${localVarError.body}", localVarError.statusCode, localVarResponse)
+            }
+        }
+    }
+
+    /**
+     * GET /api/v1/integrations/{broker}/order-schema
+     * Get Public Order Schema
+     * Return a broker&#39;s order schema and examples without authentication.  Same developer-facing schema as &#x60;&#x60;GET /api/v1/accounts/{accountId}/ order-schemas&#x60;&#x60;, plus order types, time in force values, required fields and validated example bodies per asset type. It is broker-wide: a connected account can be narrower (see &#x60;&#x60;accountScope&#x60;&#x60;). Every broker and asset class the public catalog lists with trading is served.
+     * @param broker Integration id, e.g. robinhood or tasty_trade.
+     * @param action Order action the schema describes. (optional, default to Action.PLACE)
+     * @param assetType Only this asset type, e.g. equity_option (place only). (optional)
+     * @return ApiResponse<ObjectEnvelope?>
+     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IOException Rethrows the OkHttp execute method exception
+     */
+    @Suppress("UNCHECKED_CAST")
+    @Throws(IllegalStateException::class, IOException::class)
+    fun getPublicOrderSchemaWithHttpInfo(broker: kotlin.String, action: ActionGetPublicOrderSchema?, assetType: kotlin.String?) : ApiResponse<ObjectEnvelope?> {
+        val localVariableConfig = getPublicOrderSchemaRequestConfig(broker = broker, action = action, assetType = assetType)
+
+        return request<Unit, ObjectEnvelope>(
+            localVariableConfig
+        )
+    }
+
+    /**
+     * To obtain the request config of the operation getPublicOrderSchema
+     *
+     * @param broker Integration id, e.g. robinhood or tasty_trade.
+     * @param action Order action the schema describes. (optional, default to Action.PLACE)
+     * @param assetType Only this asset type, e.g. equity_option (place only). (optional)
+     * @return RequestConfig
+     */
+    fun getPublicOrderSchemaRequestConfig(broker: kotlin.String, action: ActionGetPublicOrderSchema?, assetType: kotlin.String?) : RequestConfig<Unit> {
+        val localVariableBody = null
+        val localVariableQuery: MultiValueMap = mutableMapOf<kotlin.String, kotlin.collections.List<kotlin.String>>()
+            .apply {
+                if (action != null) {
+                    put("action", listOf(action.value))
+                }
+                if (assetType != null) {
+                    put("assetType", listOf(assetType.toString()))
+                }
+            }
+        val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
+        localVariableHeaders["Accept"] = "application/json"
+
+        return RequestConfig(
+            method = RequestMethod.GET,
+            path = "/api/v1/integrations/{broker}/order-schema".replace("{"+"broker"+"}", encodeURIComponent(broker.toString())),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = false,
+            body = localVariableBody
+        )
+    }
+
+    /**
      * GET /api/v1/integrations
      * List Public Integrations
      * Return public capability and health metadata without authentication.
      * @param environment Finatic catalog environment. (optional)
+     * @param ifNoneMatch  (optional)
      * @return PublicIntegrationCatalogEnvelope
      * @throws IllegalStateException If the request is not correctly configured
      * @throws IOException Rethrows the OkHttp execute method exception
@@ -61,8 +168,8 @@ open class IntegrationsApi(basePath: kotlin.String = defaultBasePath, client: Ca
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun listIntegrations(environment: CatalogEnvironment? = null) : PublicIntegrationCatalogEnvelope {
-        val localVarResponse = listIntegrationsWithHttpInfo(environment = environment)
+    fun listIntegrations(environment: CatalogEnvironment? = null, ifNoneMatch: kotlin.String? = null) : PublicIntegrationCatalogEnvelope {
+        val localVarResponse = listIntegrationsWithHttpInfo(environment = environment, ifNoneMatch = ifNoneMatch)
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as PublicIntegrationCatalogEnvelope
@@ -84,14 +191,15 @@ open class IntegrationsApi(basePath: kotlin.String = defaultBasePath, client: Ca
      * List Public Integrations
      * Return public capability and health metadata without authentication.
      * @param environment Finatic catalog environment. (optional)
+     * @param ifNoneMatch  (optional)
      * @return ApiResponse<PublicIntegrationCatalogEnvelope?>
      * @throws IllegalStateException If the request is not correctly configured
      * @throws IOException Rethrows the OkHttp execute method exception
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun listIntegrationsWithHttpInfo(environment: CatalogEnvironment?) : ApiResponse<PublicIntegrationCatalogEnvelope?> {
-        val localVariableConfig = listIntegrationsRequestConfig(environment = environment)
+    fun listIntegrationsWithHttpInfo(environment: CatalogEnvironment?, ifNoneMatch: kotlin.String?) : ApiResponse<PublicIntegrationCatalogEnvelope?> {
+        val localVariableConfig = listIntegrationsRequestConfig(environment = environment, ifNoneMatch = ifNoneMatch)
 
         return request<Unit, PublicIntegrationCatalogEnvelope>(
             localVariableConfig
@@ -102,9 +210,10 @@ open class IntegrationsApi(basePath: kotlin.String = defaultBasePath, client: Ca
      * To obtain the request config of the operation listIntegrations
      *
      * @param environment Finatic catalog environment. (optional)
+     * @param ifNoneMatch  (optional)
      * @return RequestConfig
      */
-    fun listIntegrationsRequestConfig(environment: CatalogEnvironment?) : RequestConfig<Unit> {
+    fun listIntegrationsRequestConfig(environment: CatalogEnvironment?, ifNoneMatch: kotlin.String?) : RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf<kotlin.String, kotlin.collections.List<kotlin.String>>()
             .apply {
@@ -113,6 +222,7 @@ open class IntegrationsApi(basePath: kotlin.String = defaultBasePath, client: Ca
                 }
             }
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
+        ifNoneMatch?.apply { localVariableHeaders["if-none-match"] = this.toString() }
         localVariableHeaders["Accept"] = "application/json"
 
         return RequestConfig(

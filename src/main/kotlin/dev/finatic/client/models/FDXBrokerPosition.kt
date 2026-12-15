@@ -45,6 +45,7 @@ import com.squareup.moshi.JsonClass
  * @param positionCreatedAt 
  * @param positionGroupId 
  * @param positionUpdatedAt 
+ * @param priceSource 
  * @param realizedProfitLoss 
  * @param realizedProfitLossPercent 
  * @param realizedProfitLossWithCommission 
@@ -131,6 +132,9 @@ data class FDXBrokerPosition (
 
     @Json(name = "positionUpdatedAt")
     val positionUpdatedAt: kotlin.String? = null,
+
+    @Json(name = "priceSource")
+    val priceSource: kotlin.String? = null,
 
     @Json(name = "realizedProfitLoss")
     val realizedProfitLoss: kotlin.String? = null,
