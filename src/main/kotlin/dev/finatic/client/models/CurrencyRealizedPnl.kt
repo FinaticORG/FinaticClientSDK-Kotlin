@@ -16,6 +16,7 @@
 package dev.finatic.client.models
 
 import dev.finatic.client.models.PeriodRealizedPnl
+import dev.finatic.client.models.RealizedPnlCoverage
 import dev.finatic.client.models.RealizedTrade
 import dev.finatic.client.models.SymbolRealizedPnl
 import dev.finatic.client.models.TradeStats
@@ -32,9 +33,10 @@ import com.squareup.moshi.JsonClass
  * @param fees 
  * @param grossRealizedPnl 
  * @param partialRealizedPnl Net realized P&L of instruments whose history is incomplete (not reconciled); not included in realizedPnl.
- * @param realizedPnl Net realized P&L of reconciled instruments in the period.
+ * @param realizedPnl 
  * @param stats 
  * @param trades Most recent closing trades in the period (at most 500).
+ * @param coverage 
  */
 
 
@@ -50,25 +52,27 @@ data class CurrencyRealizedPnl (
     val currency: kotlin.String?,
 
     @Json(name = "fees")
-    val fees: java.math.BigDecimal,
+    val fees: java.math.BigDecimal?,
 
     @Json(name = "grossRealizedPnl")
-    val grossRealizedPnl: java.math.BigDecimal,
+    val grossRealizedPnl: java.math.BigDecimal?,
 
     /* Net realized P&L of instruments whose history is incomplete (not reconciled); not included in realizedPnl. */
     @Json(name = "partialRealizedPnl")
     val partialRealizedPnl: java.math.BigDecimal,
 
-    /* Net realized P&L of reconciled instruments in the period. */
     @Json(name = "realizedPnl")
-    val realizedPnl: java.math.BigDecimal,
+    val realizedPnl: java.math.BigDecimal?,
 
     @Json(name = "stats")
     val stats: TradeStats,
 
     /* Most recent closing trades in the period (at most 500). */
     @Json(name = "trades")
-    val trades: kotlin.collections.List<RealizedTrade>
+    val trades: kotlin.collections.List<RealizedTrade>,
+
+    @Json(name = "coverage")
+    val coverage: RealizedPnlCoverage? = null
 
 ) {
 

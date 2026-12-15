@@ -32,6 +32,8 @@ import com.squareup.moshi.JsonClass
  * @param metrics 
  * @param series Every day in the requested range within coverage.
  * @param groups 
+ * @param reconstructedDays Series days that include reconstructed values.
+ * @param reconstructedUntil 
  */
 
 
@@ -60,7 +62,14 @@ data class CurrencyValueHistory (
     val series: kotlin.collections.List<ValueHistoryPoint>,
 
     @Json(name = "groups")
-    val groups: kotlin.collections.List<ValueHistoryGroup>? = null
+    val groups: kotlin.collections.List<ValueHistoryGroup>? = null,
+
+    /* Series days that include reconstructed values. */
+    @Json(name = "reconstructedDays")
+    val reconstructedDays: kotlin.Int? = 0,
+
+    @Json(name = "reconstructedUntil")
+    val reconstructedUntil: kotlin.String? = null
 
 ) {
 

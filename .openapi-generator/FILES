@@ -40,6 +40,7 @@ src/main/kotlin/dev/finatic/client/models/AllocationBucket.kt
 src/main/kotlin/dev/finatic/client/models/AuthenticationType.kt
 src/main/kotlin/dev/finatic/client/models/CatalogEnvironment.kt
 src/main/kotlin/dev/finatic/client/models/Concentration.kt
+src/main/kotlin/dev/finatic/client/models/CoverageDateRange.kt
 src/main/kotlin/dev/finatic/client/models/CurrencyAllocation.kt
 src/main/kotlin/dev/finatic/client/models/CurrencyRealizedPnl.kt
 src/main/kotlin/dev/finatic/client/models/CurrencyValueHistory.kt
@@ -126,6 +127,7 @@ src/main/kotlin/dev/finatic/client/models/PublicServiceHealth.kt
 src/main/kotlin/dev/finatic/client/models/PublicStreamHealth.kt
 src/main/kotlin/dev/finatic/client/models/PublicTimingMetric.kt
 src/main/kotlin/dev/finatic/client/models/PublicTradeCapability.kt
+src/main/kotlin/dev/finatic/client/models/RealizedPnlCoverage.kt
 src/main/kotlin/dev/finatic/client/models/RealizedTrade.kt
 src/main/kotlin/dev/finatic/client/models/RealtimeTicketResponse.kt
 src/main/kotlin/dev/finatic/client/models/RealtimeTicketResponseEnvelope.kt
@@ -152,7 +154,9 @@ src/main/kotlin/dev/finatic/client/models/SyncMode.kt
 src/main/kotlin/dev/finatic/client/models/TimingStatus.kt
 src/main/kotlin/dev/finatic/client/models/TimingTransport.kt
 src/main/kotlin/dev/finatic/client/models/TimingUnit.kt
+src/main/kotlin/dev/finatic/client/models/TotalvaluebycurrencyValue.kt
 src/main/kotlin/dev/finatic/client/models/TradeStats.kt
+src/main/kotlin/dev/finatic/client/models/UnreconciledInstrument.kt
 src/main/kotlin/dev/finatic/client/models/ValueHistoryGroup.kt
 src/main/kotlin/dev/finatic/client/models/ValueHistoryMetrics.kt
 src/main/kotlin/dev/finatic/client/models/ValueHistoryPoint.kt

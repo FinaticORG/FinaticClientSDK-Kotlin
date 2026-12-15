@@ -16,6 +16,7 @@
 package dev.finatic.client.models
 
 import dev.finatic.client.models.CurrencyAllocation
+import dev.finatic.client.models.TotalvaluebycurrencyValue
 
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
@@ -27,6 +28,9 @@ import com.squareup.moshi.JsonClass
  * @param currencies 
  * @param oldestSnapshotDate 
  * @param scope 
+ * @param totalCurrency 
+ * @param totalValue 
+ * @param totalValueByCurrency Total value per currency (key 'unknown' when the broker gave none); null for a partial currency. Never converted or added across currencies.
  */
 
 
@@ -43,7 +47,17 @@ data class AccountAllocation (
     val oldestSnapshotDate: kotlin.String?,
 
     @Json(name = "scope")
-    val scope: AccountAllocation.Scope
+    val scope: AccountAllocation.Scope,
+
+    @Json(name = "totalCurrency")
+    val totalCurrency: kotlin.String? = null,
+
+    @Json(name = "totalValue")
+    val totalValue: java.math.BigDecimal? = null,
+
+    /* Total value per currency (key 'unknown' when the broker gave none); null for a partial currency. Never converted or added across currencies. */
+    @Json(name = "totalValueByCurrency")
+    val totalValueByCurrency: kotlin.collections.Map<kotlin.String, TotalvaluebycurrencyValue>? = null
 
 ) {
 

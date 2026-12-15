@@ -35,6 +35,7 @@ import com.squareup.moshi.JsonClass
  * @param missingAccounts Expected accounts without a value that day.
  * @param observedTotalValue 
  * @param partial True when an expected account (one that contributed before and was not removed) has no value that day, observed or carried. totalValue is then null and returns, drawdown and volatility skip the day. Charts should show a gap or a marked partial segment, never a drop.
+ * @param reconstructed True when the point includes reconstructed values (source is reconstructed or mixed). Charts should mark these days.
  * @param removedAccounts Accounts removed that day (connection revoked or being deleted, or account closed). They leave the expected set.
  * @param removedValue 
  */
@@ -86,6 +87,10 @@ data class ValueHistoryPoint (
     /* True when an expected account (one that contributed before and was not removed) has no value that day, observed or carried. totalValue is then null and returns, drawdown and volatility skip the day. Charts should show a gap or a marked partial segment, never a drop. */
     @Json(name = "partial")
     val partial: kotlin.Boolean? = false,
+
+    /* True when the point includes reconstructed values (source is reconstructed or mixed). Charts should mark these days. */
+    @Json(name = "reconstructed")
+    val reconstructed: kotlin.Boolean? = false,
 
     /* Accounts removed that day (connection revoked or being deleted, or account closed). They leave the expected set. */
     @Json(name = "removedAccounts")
