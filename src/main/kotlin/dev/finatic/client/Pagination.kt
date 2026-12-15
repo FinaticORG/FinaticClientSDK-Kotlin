@@ -5,6 +5,16 @@ package dev.finatic.client
 object Pages {
     data class Page<T>(val rows: List<T>, val meta: Map<String, Any?>?)
 
+    /**
+     * Builds a [Page] from the parts of any generated list envelope
+     * (`e.error`, `e.traceId`, `e.success?.data`, `e.success?.meta`), throwing the typed
+     * [FinaticApiException] when the envelope carries an error.
+     */
+    fun <T> page(error: Map<String, Any?>?, traceId: String?, rows: List<T>?, meta: Map<String, Any?>?): Page<T> {
+        error?.let { throw envelopeException(it, traceId) }
+        return Page(rows.orEmpty(), meta)
+    }
+
     /** Follows `meta.next_page_token` while `meta.has_more`; a repeated token stops. */
     fun <T> byToken(fetch: (pageToken: String?) -> Page<T>): Sequence<T> = sequence {
         var token: String? = null

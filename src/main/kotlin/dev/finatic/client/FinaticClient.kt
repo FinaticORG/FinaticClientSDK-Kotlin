@@ -5,6 +5,7 @@ import com.squareup.moshi.Types
 import dev.finatic.client.apis.AccountGrantsApi
 import dev.finatic.client.apis.AccountsApi
 import dev.finatic.client.apis.IntegrationsApi
+import dev.finatic.client.apis.RealtimeApi
 import dev.finatic.client.apis.SessionApi
 import dev.finatic.client.infrastructure.ClientError
 import dev.finatic.client.infrastructure.ClientException
@@ -17,6 +18,8 @@ import dev.finatic.client.models.FinaticEnvironment
 import dev.finatic.client.models.SessionStartRequest
 import dev.finatic.client.models.SessionStatus
 import okhttp3.OkHttpClient
+import java.io.IOException
+import java.time.Duration
 
 /** Live or sandbox data (`X-Finatic-Environment`). Broker paper/sim accounts stay live. */
 enum class Environment(val wire: String) { LIVE("live"), SANDBOX("sandbox") }
@@ -47,7 +50,7 @@ data class FinaticSession(
  */
 class FinaticClient @JvmOverloads constructor(
     baseUrl: String = DEFAULT_BASE_URL,
-    val environment: Environment? = null,
+    environment: Environment? = null,
     maxRetries: Int = FinaticRetry.DEFAULT_MAX_RETRIES,
     val userAgent: String = FinaticSdk.HEADER_VALUE,
     base: OkHttpClient = OkHttpClient(),
@@ -57,6 +60,18 @@ class FinaticClient @JvmOverloads constructor(
     }
 
     val baseUrl: String = baseUrl.trimEnd('/')
+
+    private val explicitEnvironment: Environment? = environment
+
+    @Volatile
+    private var detectedEnvironment: Environment? = null
+
+    /**
+     * The environment requests are sent for: the explicit constructor option, else sandbox when
+     * the one-time token passed to [startSession] carries the `fntc_sandbox_` prefix, else null
+     * (the API default, live).
+     */
+    val environment: Environment? get() = explicitEnvironment ?: detectedEnvironment
 
     @Volatile
     var sessionId: String? = null
@@ -81,8 +96,9 @@ class FinaticClient @JvmOverloads constructor(
                 .header(FinaticSdk.HEADER_NAME, FinaticSdk.HEADER_VALUE)
                 .header("User-Agent", userAgent)
             sessionId?.let { builder.header("x-session-id", it) }
-            if (environment != null && original.header("X-Finatic-Environment") == null) {
-                builder.header("X-Finatic-Environment", environment.wire)
+            val env = this.environment
+            if (env != null && original.header("X-Finatic-Environment") == null) {
+                builder.header("X-Finatic-Environment", env.wire)
             }
             chain.proceed(builder.build())
         }
@@ -94,6 +110,7 @@ class FinaticClient @JvmOverloads constructor(
     val accountGrants: AccountGrantsApi by lazy { AccountGrantsApi(this.baseUrl, http) }
     val session: SessionApi by lazy { SessionApi(this.baseUrl, http) }
     val integrations: IntegrationsApi by lazy { IntegrationsApi(this.baseUrl, http) }
+    private val realtimeApi: RealtimeApi by lazy { RealtimeApi(this.baseUrl, http) }
 
     private fun sessionEnvironment(): FinaticEnvironment? = when (environment) {
         Environment.LIVE -> FinaticEnvironment.LIVE
@@ -108,6 +125,7 @@ class FinaticClient @JvmOverloads constructor(
     @JvmOverloads
     fun startSession(oneTimeToken: String, userId: String? = null): FinaticSession {
         require(oneTimeToken.isNotBlank()) { "oneTimeToken is required (mint it on your backend)" }
+        if (explicitEnvironment == null && oneTimeToken.startsWith("fntc_sandbox_")) detectedEnvironment = Environment.SANDBOX
         val envelope = finaticCall {
             session.startSession(
                 oneTimeToken,
@@ -139,7 +157,10 @@ class FinaticClient @JvmOverloads constructor(
     }
 
     /** Forget the session. */
+    @Synchronized
     fun clearSession() {
+        realtimeClient?.close()
+        realtimeClient = null
         sessionId = null
         companyId = null
         userId = null
@@ -193,54 +214,77 @@ class FinaticClient @JvmOverloads constructor(
         return e.success?.`data` ?: throw FinaticApiException(0, null, "modify order returned no data", e.traceId, emptyMap())
     }
 
+    /** Cancel an order. [idempotencyKey] is required and makes the call safe to retry. */
+    @JvmOverloads
+    fun cancelOrder(accountId: String, orderId: String, idempotencyKey: String, broker: String? = null): FDXBrokerOrderCommandResult {
+        require(idempotencyKey.isNotBlank()) { "idempotencyKey is required" }
+        val e = finaticCall { accounts.cancelOrder(uuid(accountId), orderId, idempotencyKey, broker = broker) }
+        e.error?.let { throw envelopeException(it, e.traceId) }
+        return e.success?.`data` ?: throw FinaticApiException(0, null, "cancel order returned no data", e.traceId, emptyMap())
+    }
+
+    private var realtimeClient: RealtimeClient? = null
+
+    /**
+     * Realtime event stream (beta) for the signed-in end user; needs a started session. One
+     * shared client per [FinaticClient]; it opens its socket on the first subscription.
+     */
+    @Synchronized
+    fun realtime(): RealtimeClient {
+        requireSession()
+        return realtimeClient ?: RealtimeClient(
+            getTicket = {
+                val e = finaticCall { realtimeApi.createRealtimeTicket() }
+                e.error?.let { throw envelopeException(it, e.traceId) }
+                val t = e.success?.`data` ?: throw FinaticApiException(0, null, "realtime ticket returned no data", e.traceId, emptyMap())
+                RealtimeTicket(t.ticket, t.url, t.expiresAt)
+            },
+            socketFactory = OkHttpRealtimeSocketFactory(http),
+        ).also { realtimeClient = it }
+    }
+
     // Pagination (blocking sequences; each page is fetched lazily).
 
     /** Every order of an account, following `meta.next_page_token`. */
     @JvmOverloads
     fun orders(accountId: String, limit: Int? = null) = Pages.byToken { token ->
         val e = finaticCall { accounts.listOrders(uuid(accountId), limit = limit, offset = null, pageToken = token) }
-        e.error?.let { throw envelopeException(it, e.traceId) }
-        Pages.Page(e.success?.`data`.orEmpty(), e.success?.meta)
+        Pages.page(e.error, e.traceId, e.success?.`data`, e.success?.meta)
     }
 
     /** Every position of an account. */
     @JvmOverloads
     fun positions(accountId: String, limit: Int? = null) = Pages.byToken { token ->
         val e = finaticCall { accounts.listPositions(uuid(accountId), limit = limit, offset = null, pageToken = token) }
-        e.error?.let { throw envelopeException(it, e.traceId) }
-        Pages.Page(e.success?.`data`.orEmpty(), e.success?.meta)
+        Pages.page(e.error, e.traceId, e.success?.`data`, e.success?.meta)
     }
 
     /** Every balance row of an account. */
     @JvmOverloads
     fun balances(accountId: String, limit: Int? = null) = Pages.byToken { token ->
         val e = finaticCall { accounts.listBalances(uuid(accountId), limit = limit, offset = null, pageToken = token) }
-        e.error?.let { throw envelopeException(it, e.traceId) }
-        Pages.Page(e.success?.`data`.orEmpty(), e.success?.meta)
+        Pages.page(e.error, e.traceId, e.success?.`data`, e.success?.meta)
     }
 
     /** Every transaction of an account. */
     @JvmOverloads
     fun transactions(accountId: String, limit: Int? = null) = Pages.byToken { token ->
         val e = finaticCall { accounts.listTransactions(uuid(accountId), limit = limit, offset = null, pageToken = token) }
-        e.error?.let { throw envelopeException(it, e.traceId) }
-        Pages.Page(e.success?.`data`.orEmpty(), e.success?.meta)
+        Pages.page(e.error, e.traceId, e.success?.`data`, e.success?.meta)
     }
 
     /** Every row of an account resource (`GET /api/v1/accounts/{accountId}/{resource}`). */
     @JvmOverloads
     fun accountResource(accountId: String, resource: String, limit: Int? = null) = Pages.byToken { token ->
         val e = finaticCall { accounts.getAccountResource(uuid(accountId), resource, limit = limit, offset = null, pageToken = token) }
-        e.error?.let { throw envelopeException(it, e.traceId) }
-        Pages.Page(e.success?.`data`.orEmpty(), e.success?.meta)
+        Pages.page(e.error, e.traceId, e.success?.`data`, e.success?.meta)
     }
 
     /** Every fill of an order, following `meta.next_offset` (limit <= 1000). */
     @JvmOverloads
     fun orderFills(accountId: String, orderId: String, limit: Int? = null) = Pages.byOffset { offset ->
         val e = finaticCall { accounts.listOrderFills(uuid(accountId), orderId, limit = limit, offset = offset.takeIf { it > 0 }) }
-        e.error?.let { throw envelopeException(it, e.traceId) }
-        Pages.Page(e.success?.`data`.orEmpty(), e.success?.meta)
+        Pages.page(e.error, e.traceId, e.success?.`data`, e.success?.meta)
     }
 
     private fun uuid(accountId: String): java.util.UUID = try {
@@ -252,28 +296,42 @@ class FinaticClient @JvmOverloads constructor(
 
 private val errorMapType = Types.newParameterizedType(Map::class.java, String::class.java, Any::class.java)
 
-internal fun envelopeException(error: Map<String, Any?>, traceId: String?, statusCode: Int = 0, cause: Throwable? = null) =
-    FinaticApiException(
-        statusCode = statusCode,
-        code = error["code"] as? String,
-        apiMessage = (error["message"] as? String) ?: "request failed",
-        traceId = traceId,
-        details = error,
-        cause = cause,
-    )
+internal fun envelopeException(
+    error: Map<String, Any?>,
+    traceId: String?,
+    statusCode: Int = 0,
+    cause: Throwable? = null,
+    body: Map<String, Any?>? = null,
+    retryAfter: Duration? = null,
+) = FinaticApiException(
+    statusCode = statusCode,
+    code = error["code"] as? String,
+    apiMessage = (error["message"] as? String) ?: "request failed",
+    traceId = traceId,
+    details = error,
+    cause = cause,
+    field = extractErrorField(error, body),
+    category = error["type"] as? String,
+    retryAfter = retryAfter,
+)
 
-/** Runs a generated call, turning generated HTTP exceptions into [FinaticApiException]. */
+/**
+ * Runs a generated call, turning generated HTTP exceptions and network failures into
+ * [FinaticApiException]. Every generated call, present and future, can be wrapped this way.
+ */
 fun <T> finaticCall(block: () -> T): T {
     try {
         return block()
     } catch (e: ClientException) {
-        throw httpException(e.statusCode, (e.response as? ClientError<*>)?.body as? String, e)
+        throw httpException(e.statusCode, (e.response as? ClientError<*>)?.body as? String, (e.response as? ClientError<*>)?.headers, e)
     } catch (e: ServerException) {
-        throw httpException(e.statusCode, (e.response as? ServerError<*>)?.body as? String, e)
+        throw httpException(e.statusCode, (e.response as? ServerError<*>)?.body as? String, (e.response as? ServerError<*>)?.headers, e)
+    } catch (e: IOException) {
+        throw FinaticApiException(0, "network_error", e.message ?: "network error", null, emptyMap(), e)
     }
 }
 
-private fun httpException(status: Int, body: String?, cause: Throwable): FinaticApiException {
+private fun httpException(status: Int, body: String?, headers: Map<String, List<String>>?, cause: Throwable): FinaticApiException {
     val parsed: Map<String, Any?>? = try {
         body?.let { Serializer.moshi.adapter<Map<String, Any?>>(errorMapType).fromJson(it) }
     } catch (_: Exception) {
@@ -282,9 +340,19 @@ private fun httpException(status: Int, body: String?, cause: Throwable): Finatic
     @Suppress("UNCHECKED_CAST")
     val error = parsed?.get("error") as? Map<String, Any?>
     val traceId = parsed?.get("trace_id") as? String
+    val retryAfter = headers?.entries?.firstOrNull { it.key.equals("Retry-After", ignoreCase = true) }
+        ?.value?.firstOrNull()
+        ?.let { FinaticRetry.parseRetryAfter(it) }
+        ?.let { Duration.ofMillis(it) }
     return if (error != null) {
-        envelopeException(error, traceId, status, cause)
+        envelopeException(error, traceId, status, cause, parsed, retryAfter)
     } else {
-        FinaticApiException(status, null, body?.take(500)?.ifBlank { null } ?: "HTTP $status", traceId, mapOf("body" to body), cause)
+        FinaticApiException(
+            status, null, body?.take(500)?.ifBlank { null } ?: "HTTP $status", traceId, mapOf("body" to body), cause,
+            field = extractErrorField(null, parsed), retryAfter = retryAfter,
+        )
     }
 }
+
+/** A fresh Idempotency-Key for an order call. Store it with the order intent so a retry reuses it. */
+fun newIdempotencyKey(): String = java.util.UUID.randomUUID().toString()
