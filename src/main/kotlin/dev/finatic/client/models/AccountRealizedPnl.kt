@@ -17,6 +17,8 @@ package dev.finatic.client.models
 
 import dev.finatic.client.models.CurrencyRealizedPnl
 import dev.finatic.client.models.NotComputed
+import dev.finatic.client.models.RealizedPnlCoverage
+import dev.finatic.client.models.TotalvaluebycurrencyValue
 
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
@@ -33,7 +35,13 @@ import com.squareup.moshi.JsonClass
  * @param scope 
  * @param startDate 
  * @param unreconciledInstruments 
+ * @param basis Realized P&L and win rate are estimates computed from the fills Finatic holds, not broker-reported figures.
+ * @param basisNotice 
+ * @param coverage 
  * @param method 
+ * @param realizedPnl 
+ * @param realizedPnlByCurrency Estimated net realized P&L per currency (the key 'unknown' for no currency). Amounts are never converted or added across currencies.
+ * @param totalCurrency 
  */
 
 
@@ -67,8 +75,28 @@ data class AccountRealizedPnl (
     @Json(name = "unreconciledInstruments")
     val unreconciledInstruments: kotlin.Int,
 
+    /* Realized P&L and win rate are estimates computed from the fills Finatic holds, not broker-reported figures. */
+    @Json(name = "basis")
+    val basis: AccountRealizedPnl.Basis? = Basis.ESTIMATED_FROM_FILLS,
+
+    @Json(name = "basisNotice")
+    val basisNotice: kotlin.String? = "Estimate computed by Finatic from the fills we hold (FIFO), not a broker-reported figure. Instruments whose fills do not reconcile with the broker's position (quantity and cost basis) are excluded from the totals and listed in coverage.unreconciledInstruments.",
+
+    @Json(name = "coverage")
+    val coverage: RealizedPnlCoverage? = null,
+
     @Json(name = "method")
-    val method: AccountRealizedPnl.Method? = Method.FIFO
+    val method: AccountRealizedPnl.Method? = Method.FIFO,
+
+    @Json(name = "realizedPnl")
+    val realizedPnl: java.math.BigDecimal? = null,
+
+    /* Estimated net realized P&L per currency (the key 'unknown' for no currency). Amounts are never converted or added across currencies. */
+    @Json(name = "realizedPnlByCurrency")
+    val realizedPnlByCurrency: kotlin.collections.Map<kotlin.String, TotalvaluebycurrencyValue>? = null,
+
+    @Json(name = "totalCurrency")
+    val totalCurrency: kotlin.String? = null
 
 ) {
 
@@ -83,6 +111,15 @@ data class AccountRealizedPnl (
         @Json(name = "accounts") ACCOUNTS("accounts"),
         @Json(name = "user") USER("user"),
         @Json(name = "company") COMPANY("company");
+    }
+    /**
+     * Realized P&L and win rate are estimates computed from the fills Finatic holds, not broker-reported figures.
+     *
+     * Values: ESTIMATED_FROM_FILLS
+     */
+    @JsonClass(generateAdapter = false)
+    enum class Basis(val value: kotlin.String) {
+        @Json(name = "estimated_from_fills") ESTIMATED_FROM_FILLS("estimated_from_fills");
     }
     /**
      * 

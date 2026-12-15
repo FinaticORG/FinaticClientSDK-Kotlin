@@ -319,7 +319,7 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
     /**
      * GET /api/v1/accounts/{accountId}/realized-pnl
      * Get Account Realized Pnl
-     * One account&#39;s realized P&amp;L and trade statistics (FIFO over its fills).  Needs the ORDERS and POSITIONS data clusters.
+     * One account&#39;s ESTIMATED realized P&amp;L and trade statistics (FIFO).  Computed from the fills Finatic holds (&#x60;&#x60;basis: estimated_from_fills&#x60;&#x60;), with &#x60;&#x60;coverage&#x60;&#x60; and &#x60;&#x60;unreconciledInstruments&#x60;&#x60; as on the aggregate route. Needs the ORDERS and POSITIONS data clusters.
      * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param startDate Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all). (optional)
      * @param endDate Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all). (optional)
@@ -354,7 +354,7 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
     /**
      * GET /api/v1/accounts/{accountId}/realized-pnl
      * Get Account Realized Pnl
-     * One account&#39;s realized P&amp;L and trade statistics (FIFO over its fills).  Needs the ORDERS and POSITIONS data clusters.
+     * One account&#39;s ESTIMATED realized P&amp;L and trade statistics (FIFO).  Computed from the fills Finatic holds (&#x60;&#x60;basis: estimated_from_fills&#x60;&#x60;), with &#x60;&#x60;coverage&#x60;&#x60; and &#x60;&#x60;unreconciledInstruments&#x60;&#x60; as on the aggregate route. Needs the ORDERS and POSITIONS data clusters.
      * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param startDate Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all). (optional)
      * @param endDate Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all). (optional)
@@ -599,10 +599,28 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
     }
 
     /**
+     * enum for parameter accountMode
+     */
+     enum class AccountModeGetAllocation(val value: kotlin.String) {
+         @Json(name = "live") LIVE("live"),
+         @Json(name = "paper") PAPER("paper");
+
+        /**
+         * Override [toString()] to avoid using the enum variable name as the value, and instead use
+         * the actual value defined in the API spec file.
+         *
+         * This solves a problem when the variable name and its value are different, and ensures that
+         * the client sends the correct enum values to the server always.
+         */
+        override fun toString(): kotlin.String = "$value"
+     }
+
+    /**
      * GET /api/v1/accounts/allocation
      * Get Accounts Allocation
-     * Allocation and concentration of every account the session can read.  From the daily snapshots of synced balances and positions (broker values, no market data), per currency with no FX. Breakdowns by asset class (cash and unattributed value included), broker, account and symbol, as shares of total value, plus concentration (largest position, top 5, Herfindahl). Needs the BALANCES and POSITIONS data clusters.
+     * Allocation and concentration of every account the session can read.  From the daily snapshots of synced balances and positions (broker values, no market data), per currency with no FX (&#x60;&#x60;totalValueByCurrency&#x60;&#x60;; &#x60;&#x60;totalValue&#x60;&#x60; only when one currency is involved; &#x60;&#x60;cash&#x60;&#x60; is null when an account reports none, never zero). Breakdowns by asset class (cash and unattributed value included), broker, account and symbol, as shares of total value, plus concentration (largest position, top 5, Herfindahl). Needs the BALANCES and POSITIONS data clusters.
      * @param asOf Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today. (optional)
+     * @param accountMode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live. (optional)
      * @param xFinaticEnvironment  (optional)
      * @return AccountAllocationEnvelope
      * @throws IllegalStateException If the request is not correctly configured
@@ -613,8 +631,8 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun getAllocation(asOf: kotlin.String? = null, xFinaticEnvironment: kotlin.String? = null) : AccountAllocationEnvelope {
-        val localVarResponse = getAllocationWithHttpInfo(asOf = asOf, xFinaticEnvironment = xFinaticEnvironment)
+    fun getAllocation(asOf: kotlin.String? = null, accountMode: AccountModeGetAllocation? = null, xFinaticEnvironment: kotlin.String? = null) : AccountAllocationEnvelope {
+        val localVarResponse = getAllocationWithHttpInfo(asOf = asOf, accountMode = accountMode, xFinaticEnvironment = xFinaticEnvironment)
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as AccountAllocationEnvelope
@@ -634,8 +652,9 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
     /**
      * GET /api/v1/accounts/allocation
      * Get Accounts Allocation
-     * Allocation and concentration of every account the session can read.  From the daily snapshots of synced balances and positions (broker values, no market data), per currency with no FX. Breakdowns by asset class (cash and unattributed value included), broker, account and symbol, as shares of total value, plus concentration (largest position, top 5, Herfindahl). Needs the BALANCES and POSITIONS data clusters.
+     * Allocation and concentration of every account the session can read.  From the daily snapshots of synced balances and positions (broker values, no market data), per currency with no FX (&#x60;&#x60;totalValueByCurrency&#x60;&#x60;; &#x60;&#x60;totalValue&#x60;&#x60; only when one currency is involved; &#x60;&#x60;cash&#x60;&#x60; is null when an account reports none, never zero). Breakdowns by asset class (cash and unattributed value included), broker, account and symbol, as shares of total value, plus concentration (largest position, top 5, Herfindahl). Needs the BALANCES and POSITIONS data clusters.
      * @param asOf Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today. (optional)
+     * @param accountMode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live. (optional)
      * @param xFinaticEnvironment  (optional)
      * @return ApiResponse<AccountAllocationEnvelope?>
      * @throws IllegalStateException If the request is not correctly configured
@@ -643,8 +662,8 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun getAllocationWithHttpInfo(asOf: kotlin.String?, xFinaticEnvironment: kotlin.String?) : ApiResponse<AccountAllocationEnvelope?> {
-        val localVariableConfig = getAllocationRequestConfig(asOf = asOf, xFinaticEnvironment = xFinaticEnvironment)
+    fun getAllocationWithHttpInfo(asOf: kotlin.String?, accountMode: AccountModeGetAllocation?, xFinaticEnvironment: kotlin.String?) : ApiResponse<AccountAllocationEnvelope?> {
+        val localVariableConfig = getAllocationRequestConfig(asOf = asOf, accountMode = accountMode, xFinaticEnvironment = xFinaticEnvironment)
 
         return request<Unit, AccountAllocationEnvelope>(
             localVariableConfig
@@ -655,15 +674,19 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      * To obtain the request config of the operation getAllocation
      *
      * @param asOf Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today. (optional)
+     * @param accountMode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live. (optional)
      * @param xFinaticEnvironment  (optional)
      * @return RequestConfig
      */
-    fun getAllocationRequestConfig(asOf: kotlin.String?, xFinaticEnvironment: kotlin.String?) : RequestConfig<Unit> {
+    fun getAllocationRequestConfig(asOf: kotlin.String?, accountMode: AccountModeGetAllocation?, xFinaticEnvironment: kotlin.String?) : RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf<kotlin.String, kotlin.collections.List<kotlin.String>>()
             .apply {
                 if (asOf != null) {
                     put("asOf", listOf(parseDateToQueryString(asOf)))
+                }
+                if (accountMode != null) {
+                    put("accountMode", listOf(accountMode.value))
                 }
             }
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -850,11 +873,29 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
     }
 
     /**
+     * enum for parameter accountMode
+     */
+     enum class AccountModeGetRealizedPnl(val value: kotlin.String) {
+         @Json(name = "live") LIVE("live"),
+         @Json(name = "paper") PAPER("paper");
+
+        /**
+         * Override [toString()] to avoid using the enum variable name as the value, and instead use
+         * the actual value defined in the API spec file.
+         *
+         * This solves a problem when the variable name and its value are different, and ensures that
+         * the client sends the correct enum values to the server always.
+         */
+        override fun toString(): kotlin.String = "$value"
+     }
+
+    /**
      * GET /api/v1/accounts/realized-pnl
      * Get Accounts Realized Pnl
-     * Realized P&amp;L and trade statistics of every account the session can read.  FIFO over each account&#39;s stored fills of equities, crypto and equity options, per currency. An instrument whose fills do not reconcile with the quantity held now is reported separately (partialRealizedPnl), and futures, forex and CFDs are listed under notComputed. Needs the ORDERS and POSITIONS data clusters.
+     * Realized P&amp;L and trade statistics of every account the session can read.  An ESTIMATE (&#x60;&#x60;basis: estimated_from_fills&#x60;&#x60;): FIFO over each account&#39;s stored fills of equities, crypto and equity options, per currency, never converted. &#x60;&#x60;coverage&#x60;&#x60; says how many fills and instruments are included, the date range covered, whether coverage is &#x60;&#x60;sufficient&#x60;&#x60; for a headline, and lists &#x60;&#x60;unreconciledInstruments&#x60;&#x60; (fills-derived quantity or cost basis does not match the broker&#39;s): they are excluded from the totals and reported separately. &#x60;&#x60;realizedPnl&#x60;&#x60; is set only for a single currency, otherwise read &#x60;&#x60;realizedPnlByCurrency&#x60;&#x60;. Futures, forex and CFDs are listed under notComputed. Needs the ORDERS and POSITIONS data clusters.
      * @param startDate Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all). (optional)
      * @param endDate Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all). (optional)
+     * @param accountMode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live. (optional)
      * @param xFinaticEnvironment  (optional)
      * @return AccountRealizedPnlEnvelope
      * @throws IllegalStateException If the request is not correctly configured
@@ -865,8 +906,8 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun getRealizedPnl(startDate: kotlin.String? = null, endDate: kotlin.String? = null, xFinaticEnvironment: kotlin.String? = null) : AccountRealizedPnlEnvelope {
-        val localVarResponse = getRealizedPnlWithHttpInfo(startDate = startDate, endDate = endDate, xFinaticEnvironment = xFinaticEnvironment)
+    fun getRealizedPnl(startDate: kotlin.String? = null, endDate: kotlin.String? = null, accountMode: AccountModeGetRealizedPnl? = null, xFinaticEnvironment: kotlin.String? = null) : AccountRealizedPnlEnvelope {
+        val localVarResponse = getRealizedPnlWithHttpInfo(startDate = startDate, endDate = endDate, accountMode = accountMode, xFinaticEnvironment = xFinaticEnvironment)
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as AccountRealizedPnlEnvelope
@@ -886,9 +927,10 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
     /**
      * GET /api/v1/accounts/realized-pnl
      * Get Accounts Realized Pnl
-     * Realized P&amp;L and trade statistics of every account the session can read.  FIFO over each account&#39;s stored fills of equities, crypto and equity options, per currency. An instrument whose fills do not reconcile with the quantity held now is reported separately (partialRealizedPnl), and futures, forex and CFDs are listed under notComputed. Needs the ORDERS and POSITIONS data clusters.
+     * Realized P&amp;L and trade statistics of every account the session can read.  An ESTIMATE (&#x60;&#x60;basis: estimated_from_fills&#x60;&#x60;): FIFO over each account&#39;s stored fills of equities, crypto and equity options, per currency, never converted. &#x60;&#x60;coverage&#x60;&#x60; says how many fills and instruments are included, the date range covered, whether coverage is &#x60;&#x60;sufficient&#x60;&#x60; for a headline, and lists &#x60;&#x60;unreconciledInstruments&#x60;&#x60; (fills-derived quantity or cost basis does not match the broker&#39;s): they are excluded from the totals and reported separately. &#x60;&#x60;realizedPnl&#x60;&#x60; is set only for a single currency, otherwise read &#x60;&#x60;realizedPnlByCurrency&#x60;&#x60;. Futures, forex and CFDs are listed under notComputed. Needs the ORDERS and POSITIONS data clusters.
      * @param startDate Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all). (optional)
      * @param endDate Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all). (optional)
+     * @param accountMode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live. (optional)
      * @param xFinaticEnvironment  (optional)
      * @return ApiResponse<AccountRealizedPnlEnvelope?>
      * @throws IllegalStateException If the request is not correctly configured
@@ -896,8 +938,8 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun getRealizedPnlWithHttpInfo(startDate: kotlin.String?, endDate: kotlin.String?, xFinaticEnvironment: kotlin.String?) : ApiResponse<AccountRealizedPnlEnvelope?> {
-        val localVariableConfig = getRealizedPnlRequestConfig(startDate = startDate, endDate = endDate, xFinaticEnvironment = xFinaticEnvironment)
+    fun getRealizedPnlWithHttpInfo(startDate: kotlin.String?, endDate: kotlin.String?, accountMode: AccountModeGetRealizedPnl?, xFinaticEnvironment: kotlin.String?) : ApiResponse<AccountRealizedPnlEnvelope?> {
+        val localVariableConfig = getRealizedPnlRequestConfig(startDate = startDate, endDate = endDate, accountMode = accountMode, xFinaticEnvironment = xFinaticEnvironment)
 
         return request<Unit, AccountRealizedPnlEnvelope>(
             localVariableConfig
@@ -909,10 +951,11 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      *
      * @param startDate Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all). (optional)
      * @param endDate Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all). (optional)
+     * @param accountMode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live. (optional)
      * @param xFinaticEnvironment  (optional)
      * @return RequestConfig
      */
-    fun getRealizedPnlRequestConfig(startDate: kotlin.String?, endDate: kotlin.String?, xFinaticEnvironment: kotlin.String?) : RequestConfig<Unit> {
+    fun getRealizedPnlRequestConfig(startDate: kotlin.String?, endDate: kotlin.String?, accountMode: AccountModeGetRealizedPnl?, xFinaticEnvironment: kotlin.String?) : RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf<kotlin.String, kotlin.collections.List<kotlin.String>>()
             .apply {
@@ -921,6 +964,9 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
                 }
                 if (endDate != null) {
                     put("endDate", listOf(parseDateToQueryString(endDate)))
+                }
+                if (accountMode != null) {
+                    put("accountMode", listOf(accountMode.value))
                 }
             }
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -1032,12 +1078,30 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      }
 
     /**
+     * enum for parameter accountMode
+     */
+     enum class AccountModeGetValueHistory(val value: kotlin.String) {
+         @Json(name = "live") LIVE("live"),
+         @Json(name = "paper") PAPER("paper");
+
+        /**
+         * Override [toString()] to avoid using the enum variable name as the value, and instead use
+         * the actual value defined in the API spec file.
+         *
+         * This solves a problem when the variable name and its value are different, and ensures that
+         * the client sends the correct enum values to the server always.
+         */
+        override fun toString(): kotlin.String = "$value"
+     }
+
+    /**
      * GET /api/v1/accounts/history
      * Get Accounts Value History
-     * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency). Days without a snapshot are null, never filled. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is &#x60;&#x60;partial&#x60;&#x60;: &#x60;&#x60;totalValue&#x60;&#x60; is null, &#x60;&#x60;observedTotalValue&#x60;&#x60; sums the rest and &#x60;&#x60;missingAccountIds&#x60;&#x60; names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at &#x60;&#x60;coverageStart&#x60;&#x60;. Needs the BALANCES data cluster on each account&#39;s grant.
+     * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency; amounts of different currencies are never added: &#x60;&#x60;latestValueByCurrency&#x60;&#x60; has each currency&#39;s latest total, and &#x60;&#x60;latestValue&#x60;&#x60; with &#x60;&#x60;totalCurrency&#x60;&#x60; is set only when one currency is involved). Days without a snapshot are null, never filled or zero. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is &#x60;&#x60;partial&#x60;&#x60;: &#x60;&#x60;totalValue&#x60;&#x60; is null, &#x60;&#x60;observedTotalValue&#x60;&#x60; sums the rest and &#x60;&#x60;missingAccountIds&#x60;&#x60; names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at &#x60;&#x60;coverageStart&#x60;&#x60;. Each point has &#x60;&#x60;source&#x60;&#x60; (&#x60;&#x60;observed&#x60;&#x60; &#x3D; real snapshot, &#x60;&#x60;reconstructed&#x60;&#x60; &#x3D; rebuilt before the first snapshot from the broker&#39;s own history and proven to match the broker&#39;s balance to the cent, &#x60;&#x60;mixed&#x60;&#x60;) and &#x60;&#x60;reconstructed&#x60;&#x60;; reconstructed days are display only (returns and risk use real snapshots) and anything unproven is discarded. Needs the BALANCES data cluster on each account&#39;s grant.
      * @param startDate First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history. (optional)
      * @param endDate Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot. (optional)
      * @param groupBy Add one rollup per account or per end user (latest value, returns and risk over each group&#39;s own history) under each currency&#39;s groups. (optional)
+     * @param accountMode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live. (optional)
      * @param xFinaticEnvironment  (optional)
      * @return AccountValueHistoryEnvelope
      * @throws IllegalStateException If the request is not correctly configured
@@ -1048,8 +1112,8 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun getValueHistory(startDate: kotlin.String? = null, endDate: kotlin.String? = null, groupBy: GroupByGetValueHistory? = null, xFinaticEnvironment: kotlin.String? = null) : AccountValueHistoryEnvelope {
-        val localVarResponse = getValueHistoryWithHttpInfo(startDate = startDate, endDate = endDate, groupBy = groupBy, xFinaticEnvironment = xFinaticEnvironment)
+    fun getValueHistory(startDate: kotlin.String? = null, endDate: kotlin.String? = null, groupBy: GroupByGetValueHistory? = null, accountMode: AccountModeGetValueHistory? = null, xFinaticEnvironment: kotlin.String? = null) : AccountValueHistoryEnvelope {
+        val localVarResponse = getValueHistoryWithHttpInfo(startDate = startDate, endDate = endDate, groupBy = groupBy, accountMode = accountMode, xFinaticEnvironment = xFinaticEnvironment)
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as AccountValueHistoryEnvelope
@@ -1069,10 +1133,11 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
     /**
      * GET /api/v1/accounts/history
      * Get Accounts Value History
-     * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency). Days without a snapshot are null, never filled. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is &#x60;&#x60;partial&#x60;&#x60;: &#x60;&#x60;totalValue&#x60;&#x60; is null, &#x60;&#x60;observedTotalValue&#x60;&#x60; sums the rest and &#x60;&#x60;missingAccountIds&#x60;&#x60; names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at &#x60;&#x60;coverageStart&#x60;&#x60;. Needs the BALANCES data cluster on each account&#39;s grant.
+     * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency; amounts of different currencies are never added: &#x60;&#x60;latestValueByCurrency&#x60;&#x60; has each currency&#39;s latest total, and &#x60;&#x60;latestValue&#x60;&#x60; with &#x60;&#x60;totalCurrency&#x60;&#x60; is set only when one currency is involved). Days without a snapshot are null, never filled or zero. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is &#x60;&#x60;partial&#x60;&#x60;: &#x60;&#x60;totalValue&#x60;&#x60; is null, &#x60;&#x60;observedTotalValue&#x60;&#x60; sums the rest and &#x60;&#x60;missingAccountIds&#x60;&#x60; names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at &#x60;&#x60;coverageStart&#x60;&#x60;. Each point has &#x60;&#x60;source&#x60;&#x60; (&#x60;&#x60;observed&#x60;&#x60; &#x3D; real snapshot, &#x60;&#x60;reconstructed&#x60;&#x60; &#x3D; rebuilt before the first snapshot from the broker&#39;s own history and proven to match the broker&#39;s balance to the cent, &#x60;&#x60;mixed&#x60;&#x60;) and &#x60;&#x60;reconstructed&#x60;&#x60;; reconstructed days are display only (returns and risk use real snapshots) and anything unproven is discarded. Needs the BALANCES data cluster on each account&#39;s grant.
      * @param startDate First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history. (optional)
      * @param endDate Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot. (optional)
      * @param groupBy Add one rollup per account or per end user (latest value, returns and risk over each group&#39;s own history) under each currency&#39;s groups. (optional)
+     * @param accountMode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live. (optional)
      * @param xFinaticEnvironment  (optional)
      * @return ApiResponse<AccountValueHistoryEnvelope?>
      * @throws IllegalStateException If the request is not correctly configured
@@ -1080,8 +1145,8 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun getValueHistoryWithHttpInfo(startDate: kotlin.String?, endDate: kotlin.String?, groupBy: GroupByGetValueHistory?, xFinaticEnvironment: kotlin.String?) : ApiResponse<AccountValueHistoryEnvelope?> {
-        val localVariableConfig = getValueHistoryRequestConfig(startDate = startDate, endDate = endDate, groupBy = groupBy, xFinaticEnvironment = xFinaticEnvironment)
+    fun getValueHistoryWithHttpInfo(startDate: kotlin.String?, endDate: kotlin.String?, groupBy: GroupByGetValueHistory?, accountMode: AccountModeGetValueHistory?, xFinaticEnvironment: kotlin.String?) : ApiResponse<AccountValueHistoryEnvelope?> {
+        val localVariableConfig = getValueHistoryRequestConfig(startDate = startDate, endDate = endDate, groupBy = groupBy, accountMode = accountMode, xFinaticEnvironment = xFinaticEnvironment)
 
         return request<Unit, AccountValueHistoryEnvelope>(
             localVariableConfig
@@ -1094,10 +1159,11 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      * @param startDate First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history. (optional)
      * @param endDate Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot. (optional)
      * @param groupBy Add one rollup per account or per end user (latest value, returns and risk over each group&#39;s own history) under each currency&#39;s groups. (optional)
+     * @param accountMode Only live or only paper (demo, practice, simulated) accounts. Live and paper money are never added together; omit to keep the unfiltered behaviour. An account whose broker did not report a mode counts as live. (optional)
      * @param xFinaticEnvironment  (optional)
      * @return RequestConfig
      */
-    fun getValueHistoryRequestConfig(startDate: kotlin.String?, endDate: kotlin.String?, groupBy: GroupByGetValueHistory?, xFinaticEnvironment: kotlin.String?) : RequestConfig<Unit> {
+    fun getValueHistoryRequestConfig(startDate: kotlin.String?, endDate: kotlin.String?, groupBy: GroupByGetValueHistory?, accountMode: AccountModeGetValueHistory?, xFinaticEnvironment: kotlin.String?) : RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf<kotlin.String, kotlin.collections.List<kotlin.String>>()
             .apply {
@@ -1109,6 +1175,9 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
                 }
                 if (groupBy != null) {
                     put("groupBy", listOf(groupBy.value))
+                }
+                if (accountMode != null) {
+                    put("accountMode", listOf(accountMode.value))
                 }
             }
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()

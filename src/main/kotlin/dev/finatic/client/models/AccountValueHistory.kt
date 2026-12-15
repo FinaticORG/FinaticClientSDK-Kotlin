@@ -16,6 +16,7 @@
 package dev.finatic.client.models
 
 import dev.finatic.client.models.CurrencyValueHistory
+import dev.finatic.client.models.TotalvaluebycurrencyValue
 
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
@@ -29,6 +30,9 @@ import com.squareup.moshi.JsonClass
  * @param scope account: one account; accounts: every account the session can read; user/company: dashboard scopes.
  * @param startDate 
  * @param groupBy 
+ * @param latestValue 
+ * @param latestValueByCurrency Total value on the last day of each currency's series (key 'unknown' when the broker gave no currency). Null when that day is a gap or partial (an account has no value): missing is never shown as zero. Currencies are never converted or added.
+ * @param totalCurrency 
  */
 
 
@@ -52,7 +56,17 @@ data class AccountValueHistory (
     val startDate: kotlin.String?,
 
     @Json(name = "groupBy")
-    val groupBy: AccountValueHistory.GroupBy? = null
+    val groupBy: AccountValueHistory.GroupBy? = null,
+
+    @Json(name = "latestValue")
+    val latestValue: java.math.BigDecimal? = null,
+
+    /* Total value on the last day of each currency's series (key 'unknown' when the broker gave no currency). Null when that day is a gap or partial (an account has no value): missing is never shown as zero. Currencies are never converted or added. */
+    @Json(name = "latestValueByCurrency")
+    val latestValueByCurrency: kotlin.collections.Map<kotlin.String, TotalvaluebycurrencyValue>? = null,
+
+    @Json(name = "totalCurrency")
+    val totalCurrency: kotlin.String? = null
 
 ) {
 

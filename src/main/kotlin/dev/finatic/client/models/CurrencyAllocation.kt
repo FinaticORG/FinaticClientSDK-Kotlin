@@ -30,14 +30,14 @@ import com.squareup.moshi.JsonClass
  * @param byBroker 
  * @param bySymbol 
  * @param byUser 
- * @param cash Sum of cash.
+ * @param cash 
  * @param concentration 
  * @param currency 
  * @param notionalExposure Futures, forex and CFD positions by symbol: broker-reported notional; weight is notional / totalValue (leverage). Not part of the value slices.
  * @param observedTotalValue Sum of the accounts with a recent snapshot; the base of every weight. Equals totalValue unless partial.
  * @param positionsValue Sum of valued positions.
  * @param totalValue 
- * @param unattributedValue totalValue - cash - positionsValue.
+ * @param unattributedValue 
  * @param missingAccountIds Ids of the missing accounts.
  * @param missingAccounts Accounts without a recent snapshot.
  * @param partial True when an account in scope that reports this currency has no snapshot in the last 7 days (stopped syncing) and was not removed. Weights then cover the observed accounts only.
@@ -64,9 +64,8 @@ data class CurrencyAllocation (
     @Json(name = "byUser")
     val byUser: kotlin.collections.List<AllocationBucket>?,
 
-    /* Sum of cash. */
     @Json(name = "cash")
-    val cash: java.math.BigDecimal,
+    val cash: java.math.BigDecimal?,
 
     @Json(name = "concentration")
     val concentration: Concentration,
@@ -89,9 +88,8 @@ data class CurrencyAllocation (
     @Json(name = "totalValue")
     val totalValue: java.math.BigDecimal?,
 
-    /* totalValue - cash - positionsValue. */
     @Json(name = "unattributedValue")
-    val unattributedValue: java.math.BigDecimal,
+    val unattributedValue: java.math.BigDecimal?,
 
     /* Ids of the missing accounts. */
     @Json(name = "missingAccountIds")
