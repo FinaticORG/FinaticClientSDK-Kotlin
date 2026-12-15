@@ -35,6 +35,7 @@ import com.squareup.moshi.JsonClass
  * @param dataClusters 
  * @param expiresAt 
  * @param lookbackDays 
+ * @param requirementsUnmet 
  * @param revokedAt 
  * @param updatedAt 
  */
@@ -80,6 +81,9 @@ data class FDXAccountGrant (
 
     @Json(name = "lookbackDays")
     val lookbackDays: kotlin.Int? = null,
+
+    @Json(name = "requirementsUnmet")
+    val requirementsUnmet: kotlin.collections.List<kotlin.String>? = null,
 
     @Json(name = "revokedAt")
     val revokedAt: kotlin.String? = null,
