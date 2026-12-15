@@ -19,17 +19,23 @@ import java.io.IOException
 import okhttp3.Call
 import okhttp3.HttpUrl
 
+import dev.finatic.client.models.AccountAllocationEnvelope
 import dev.finatic.client.models.AccountOrderCommandRequest
 import dev.finatic.client.models.AccountOrderSchemaResponseEnvelope
+import dev.finatic.client.models.AccountRealizedPnlEnvelope
 import dev.finatic.client.models.AccountRiskStatusResponseEnvelope
+import dev.finatic.client.models.AccountValueHistoryEnvelope
 import dev.finatic.client.models.FDXBrokerOrderCommandResultEnvelope
 import dev.finatic.client.models.FDXBrokerOrderEnvelope
 import dev.finatic.client.models.FDXBrokerOrderEventListEnvelope
 import dev.finatic.client.models.FDXBrokerOrderFillListEnvelope
 import dev.finatic.client.models.FDXBrokerOrderListEnvelope
 import dev.finatic.client.models.FDXBrokerPositionListEnvelope
+import dev.finatic.client.models.FDXV1AccountEnvelope
+import dev.finatic.client.models.FDXV1AccountListEnvelope
+import dev.finatic.client.models.FDXV1BalanceListEnvelope
+import dev.finatic.client.models.FDXV1TransactionListEnvelope
 import dev.finatic.client.models.FinaticAPIErrorResponse
-import dev.finatic.client.models.ObjectEnvelope
 import dev.finatic.client.models.ObjectListEnvelope
 
 import com.squareup.moshi.Json
@@ -154,7 +160,7 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      * Get one broker account visible through an active account grant.
      * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param xFinaticEnvironment  (optional)
-     * @return ObjectEnvelope
+     * @return FDXV1AccountEnvelope
      * @throws IllegalStateException If the request is not correctly configured
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
@@ -163,11 +169,11 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun getAccount(accountId: java.util.UUID, xFinaticEnvironment: kotlin.String? = null) : ObjectEnvelope {
+    fun getAccount(accountId: java.util.UUID, xFinaticEnvironment: kotlin.String? = null) : FDXV1AccountEnvelope {
         val localVarResponse = getAccountWithHttpInfo(accountId = accountId, xFinaticEnvironment = xFinaticEnvironment)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as ObjectEnvelope
+            ResponseType.Success -> (localVarResponse as Success<*>).data as FDXV1AccountEnvelope
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -187,16 +193,16 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      * Get one broker account visible through an active account grant.
      * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param xFinaticEnvironment  (optional)
-     * @return ApiResponse<ObjectEnvelope?>
+     * @return ApiResponse<FDXV1AccountEnvelope?>
      * @throws IllegalStateException If the request is not correctly configured
      * @throws IOException Rethrows the OkHttp execute method exception
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun getAccountWithHttpInfo(accountId: java.util.UUID, xFinaticEnvironment: kotlin.String?) : ApiResponse<ObjectEnvelope?> {
+    fun getAccountWithHttpInfo(accountId: java.util.UUID, xFinaticEnvironment: kotlin.String?) : ApiResponse<FDXV1AccountEnvelope?> {
         val localVariableConfig = getAccountRequestConfig(accountId = accountId, xFinaticEnvironment = xFinaticEnvironment)
 
-        return request<Unit, ObjectEnvelope>(
+        return request<Unit, FDXV1AccountEnvelope>(
             localVariableConfig
         )
     }
@@ -218,6 +224,182 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
         return RequestConfig(
             method = RequestMethod.GET,
             path = "/api/v1/accounts/{accountId}".replace("{"+"accountId"+"}", encodeURIComponent(accountId.toString())),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+            body = localVariableBody
+        )
+    }
+
+    /**
+     * GET /api/v1/accounts/{accountId}/allocation
+     * Get Account Allocation
+     * One account&#39;s allocation and concentration from its daily snapshots.  Needs the BALANCES and POSITIONS data clusters.
+     * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+     * @param asOf Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today. (optional)
+     * @param xFinaticEnvironment  (optional)
+     * @return AccountAllocationEnvelope
+     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IOException Rethrows the OkHttp execute method exception
+     * @throws UnsupportedOperationException If the API returns an informational or redirection response
+     * @throws ClientException If the API returns a client error response
+     * @throws ServerException If the API returns a server error response
+     */
+    @Suppress("UNCHECKED_CAST")
+    @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
+    fun getAccountAllocation(accountId: java.util.UUID, asOf: kotlin.String? = null, xFinaticEnvironment: kotlin.String? = null) : AccountAllocationEnvelope {
+        val localVarResponse = getAccountAllocationWithHttpInfo(accountId = accountId, asOf = asOf, xFinaticEnvironment = xFinaticEnvironment)
+
+        return when (localVarResponse.responseType) {
+            ResponseType.Success -> (localVarResponse as Success<*>).data as AccountAllocationEnvelope
+            ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
+            ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
+            ResponseType.ClientError -> {
+                val localVarError = localVarResponse as ClientError<*>
+                throw ClientException("Client error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
+            }
+            ResponseType.ServerError -> {
+                val localVarError = localVarResponse as ServerError<*>
+                throw ServerException("Server error : ${localVarError.statusCode} ${localVarError.message.orEmpty()} ${localVarError.body}", localVarError.statusCode, localVarResponse)
+            }
+        }
+    }
+
+    /**
+     * GET /api/v1/accounts/{accountId}/allocation
+     * Get Account Allocation
+     * One account&#39;s allocation and concentration from its daily snapshots.  Needs the BALANCES and POSITIONS data clusters.
+     * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+     * @param asOf Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today. (optional)
+     * @param xFinaticEnvironment  (optional)
+     * @return ApiResponse<AccountAllocationEnvelope?>
+     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IOException Rethrows the OkHttp execute method exception
+     */
+    @Suppress("UNCHECKED_CAST")
+    @Throws(IllegalStateException::class, IOException::class)
+    fun getAccountAllocationWithHttpInfo(accountId: java.util.UUID, asOf: kotlin.String?, xFinaticEnvironment: kotlin.String?) : ApiResponse<AccountAllocationEnvelope?> {
+        val localVariableConfig = getAccountAllocationRequestConfig(accountId = accountId, asOf = asOf, xFinaticEnvironment = xFinaticEnvironment)
+
+        return request<Unit, AccountAllocationEnvelope>(
+            localVariableConfig
+        )
+    }
+
+    /**
+     * To obtain the request config of the operation getAccountAllocation
+     *
+     * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+     * @param asOf Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today. (optional)
+     * @param xFinaticEnvironment  (optional)
+     * @return RequestConfig
+     */
+    fun getAccountAllocationRequestConfig(accountId: java.util.UUID, asOf: kotlin.String?, xFinaticEnvironment: kotlin.String?) : RequestConfig<Unit> {
+        val localVariableBody = null
+        val localVariableQuery: MultiValueMap = mutableMapOf<kotlin.String, kotlin.collections.List<kotlin.String>>()
+            .apply {
+                if (asOf != null) {
+                    put("asOf", listOf(parseDateToQueryString(asOf)))
+                }
+            }
+        val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
+        xFinaticEnvironment?.apply { localVariableHeaders["X-Finatic-Environment"] = this.toString() }
+        localVariableHeaders["Accept"] = "application/json"
+
+        return RequestConfig(
+            method = RequestMethod.GET,
+            path = "/api/v1/accounts/{accountId}/allocation".replace("{"+"accountId"+"}", encodeURIComponent(accountId.toString())),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+            body = localVariableBody
+        )
+    }
+
+    /**
+     * GET /api/v1/accounts/{accountId}/realized-pnl
+     * Get Account Realized Pnl
+     * One account&#39;s realized P&amp;L and trade statistics (FIFO over its fills).  Needs the ORDERS and POSITIONS data clusters.
+     * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+     * @param startDate Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all). (optional)
+     * @param endDate Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all). (optional)
+     * @param xFinaticEnvironment  (optional)
+     * @return AccountRealizedPnlEnvelope
+     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IOException Rethrows the OkHttp execute method exception
+     * @throws UnsupportedOperationException If the API returns an informational or redirection response
+     * @throws ClientException If the API returns a client error response
+     * @throws ServerException If the API returns a server error response
+     */
+    @Suppress("UNCHECKED_CAST")
+    @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
+    fun getAccountRealizedPnl(accountId: java.util.UUID, startDate: kotlin.String? = null, endDate: kotlin.String? = null, xFinaticEnvironment: kotlin.String? = null) : AccountRealizedPnlEnvelope {
+        val localVarResponse = getAccountRealizedPnlWithHttpInfo(accountId = accountId, startDate = startDate, endDate = endDate, xFinaticEnvironment = xFinaticEnvironment)
+
+        return when (localVarResponse.responseType) {
+            ResponseType.Success -> (localVarResponse as Success<*>).data as AccountRealizedPnlEnvelope
+            ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
+            ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
+            ResponseType.ClientError -> {
+                val localVarError = localVarResponse as ClientError<*>
+                throw ClientException("Client error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
+            }
+            ResponseType.ServerError -> {
+                val localVarError = localVarResponse as ServerError<*>
+                throw ServerException("Server error : ${localVarError.statusCode} ${localVarError.message.orEmpty()} ${localVarError.body}", localVarError.statusCode, localVarResponse)
+            }
+        }
+    }
+
+    /**
+     * GET /api/v1/accounts/{accountId}/realized-pnl
+     * Get Account Realized Pnl
+     * One account&#39;s realized P&amp;L and trade statistics (FIFO over its fills).  Needs the ORDERS and POSITIONS data clusters.
+     * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+     * @param startDate Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all). (optional)
+     * @param endDate Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all). (optional)
+     * @param xFinaticEnvironment  (optional)
+     * @return ApiResponse<AccountRealizedPnlEnvelope?>
+     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IOException Rethrows the OkHttp execute method exception
+     */
+    @Suppress("UNCHECKED_CAST")
+    @Throws(IllegalStateException::class, IOException::class)
+    fun getAccountRealizedPnlWithHttpInfo(accountId: java.util.UUID, startDate: kotlin.String?, endDate: kotlin.String?, xFinaticEnvironment: kotlin.String?) : ApiResponse<AccountRealizedPnlEnvelope?> {
+        val localVariableConfig = getAccountRealizedPnlRequestConfig(accountId = accountId, startDate = startDate, endDate = endDate, xFinaticEnvironment = xFinaticEnvironment)
+
+        return request<Unit, AccountRealizedPnlEnvelope>(
+            localVariableConfig
+        )
+    }
+
+    /**
+     * To obtain the request config of the operation getAccountRealizedPnl
+     *
+     * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+     * @param startDate Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all). (optional)
+     * @param endDate Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all). (optional)
+     * @param xFinaticEnvironment  (optional)
+     * @return RequestConfig
+     */
+    fun getAccountRealizedPnlRequestConfig(accountId: java.util.UUID, startDate: kotlin.String?, endDate: kotlin.String?, xFinaticEnvironment: kotlin.String?) : RequestConfig<Unit> {
+        val localVariableBody = null
+        val localVariableQuery: MultiValueMap = mutableMapOf<kotlin.String, kotlin.collections.List<kotlin.String>>()
+            .apply {
+                if (startDate != null) {
+                    put("startDate", listOf(parseDateToQueryString(startDate)))
+                }
+                if (endDate != null) {
+                    put("endDate", listOf(parseDateToQueryString(endDate)))
+                }
+            }
+        val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
+        xFinaticEnvironment?.apply { localVariableHeaders["X-Finatic-Environment"] = this.toString() }
+        localVariableHeaders["Accept"] = "application/json"
+
+        return RequestConfig(
+            method = RequestMethod.GET,
+            path = "/api/v1/accounts/{accountId}/realized-pnl".replace("{"+"accountId"+"}", encodeURIComponent(accountId.toString())),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -318,6 +500,179 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
         return RequestConfig(
             method = RequestMethod.GET,
             path = "/api/v1/accounts/{accountId}/{resource}".replace("{"+"accountId"+"}", encodeURIComponent(accountId.toString())).replace("{"+"resource"+"}", encodeURIComponent(resource.toString())),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+            body = localVariableBody
+        )
+    }
+
+    /**
+     * GET /api/v1/accounts/{accountId}/history
+     * Get Account Value History
+     * One account&#39;s value over time with time-weighted returns.  Daily snapshots of synced balances in the account&#39;s reported currency; days without a snapshot are null. Returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals (&#x60;&#x60;netExternalFlows&#x60;&#x60;). Needs the BALANCES data cluster.
+     * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+     * @param startDate First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history. (optional)
+     * @param endDate Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot. (optional)
+     * @param xFinaticEnvironment  (optional)
+     * @return AccountValueHistoryEnvelope
+     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IOException Rethrows the OkHttp execute method exception
+     * @throws UnsupportedOperationException If the API returns an informational or redirection response
+     * @throws ClientException If the API returns a client error response
+     * @throws ServerException If the API returns a server error response
+     */
+    @Suppress("UNCHECKED_CAST")
+    @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
+    fun getAccountValueHistory(accountId: java.util.UUID, startDate: kotlin.String? = null, endDate: kotlin.String? = null, xFinaticEnvironment: kotlin.String? = null) : AccountValueHistoryEnvelope {
+        val localVarResponse = getAccountValueHistoryWithHttpInfo(accountId = accountId, startDate = startDate, endDate = endDate, xFinaticEnvironment = xFinaticEnvironment)
+
+        return when (localVarResponse.responseType) {
+            ResponseType.Success -> (localVarResponse as Success<*>).data as AccountValueHistoryEnvelope
+            ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
+            ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
+            ResponseType.ClientError -> {
+                val localVarError = localVarResponse as ClientError<*>
+                throw ClientException("Client error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
+            }
+            ResponseType.ServerError -> {
+                val localVarError = localVarResponse as ServerError<*>
+                throw ServerException("Server error : ${localVarError.statusCode} ${localVarError.message.orEmpty()} ${localVarError.body}", localVarError.statusCode, localVarResponse)
+            }
+        }
+    }
+
+    /**
+     * GET /api/v1/accounts/{accountId}/history
+     * Get Account Value History
+     * One account&#39;s value over time with time-weighted returns.  Daily snapshots of synced balances in the account&#39;s reported currency; days without a snapshot are null. Returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals (&#x60;&#x60;netExternalFlows&#x60;&#x60;). Needs the BALANCES data cluster.
+     * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+     * @param startDate First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history. (optional)
+     * @param endDate Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot. (optional)
+     * @param xFinaticEnvironment  (optional)
+     * @return ApiResponse<AccountValueHistoryEnvelope?>
+     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IOException Rethrows the OkHttp execute method exception
+     */
+    @Suppress("UNCHECKED_CAST")
+    @Throws(IllegalStateException::class, IOException::class)
+    fun getAccountValueHistoryWithHttpInfo(accountId: java.util.UUID, startDate: kotlin.String?, endDate: kotlin.String?, xFinaticEnvironment: kotlin.String?) : ApiResponse<AccountValueHistoryEnvelope?> {
+        val localVariableConfig = getAccountValueHistoryRequestConfig(accountId = accountId, startDate = startDate, endDate = endDate, xFinaticEnvironment = xFinaticEnvironment)
+
+        return request<Unit, AccountValueHistoryEnvelope>(
+            localVariableConfig
+        )
+    }
+
+    /**
+     * To obtain the request config of the operation getAccountValueHistory
+     *
+     * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+     * @param startDate First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history. (optional)
+     * @param endDate Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot. (optional)
+     * @param xFinaticEnvironment  (optional)
+     * @return RequestConfig
+     */
+    fun getAccountValueHistoryRequestConfig(accountId: java.util.UUID, startDate: kotlin.String?, endDate: kotlin.String?, xFinaticEnvironment: kotlin.String?) : RequestConfig<Unit> {
+        val localVariableBody = null
+        val localVariableQuery: MultiValueMap = mutableMapOf<kotlin.String, kotlin.collections.List<kotlin.String>>()
+            .apply {
+                if (startDate != null) {
+                    put("startDate", listOf(parseDateToQueryString(startDate)))
+                }
+                if (endDate != null) {
+                    put("endDate", listOf(parseDateToQueryString(endDate)))
+                }
+            }
+        val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
+        xFinaticEnvironment?.apply { localVariableHeaders["X-Finatic-Environment"] = this.toString() }
+        localVariableHeaders["Accept"] = "application/json"
+
+        return RequestConfig(
+            method = RequestMethod.GET,
+            path = "/api/v1/accounts/{accountId}/history".replace("{"+"accountId"+"}", encodeURIComponent(accountId.toString())),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+            body = localVariableBody
+        )
+    }
+
+    /**
+     * GET /api/v1/accounts/allocation
+     * Get Accounts Allocation
+     * Allocation and concentration of every account the session can read.  From the daily snapshots of synced balances and positions (broker values, no market data), per currency with no FX. Breakdowns by asset class (cash and unattributed value included), broker, account and symbol, as shares of total value, plus concentration (largest position, top 5, Herfindahl). Needs the BALANCES and POSITIONS data clusters.
+     * @param asOf Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today. (optional)
+     * @param xFinaticEnvironment  (optional)
+     * @return AccountAllocationEnvelope
+     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IOException Rethrows the OkHttp execute method exception
+     * @throws UnsupportedOperationException If the API returns an informational or redirection response
+     * @throws ClientException If the API returns a client error response
+     * @throws ServerException If the API returns a server error response
+     */
+    @Suppress("UNCHECKED_CAST")
+    @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
+    fun getAllocation(asOf: kotlin.String? = null, xFinaticEnvironment: kotlin.String? = null) : AccountAllocationEnvelope {
+        val localVarResponse = getAllocationWithHttpInfo(asOf = asOf, xFinaticEnvironment = xFinaticEnvironment)
+
+        return when (localVarResponse.responseType) {
+            ResponseType.Success -> (localVarResponse as Success<*>).data as AccountAllocationEnvelope
+            ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
+            ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
+            ResponseType.ClientError -> {
+                val localVarError = localVarResponse as ClientError<*>
+                throw ClientException("Client error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
+            }
+            ResponseType.ServerError -> {
+                val localVarError = localVarResponse as ServerError<*>
+                throw ServerException("Server error : ${localVarError.statusCode} ${localVarError.message.orEmpty()} ${localVarError.body}", localVarError.statusCode, localVarResponse)
+            }
+        }
+    }
+
+    /**
+     * GET /api/v1/accounts/allocation
+     * Get Accounts Allocation
+     * Allocation and concentration of every account the session can read.  From the daily snapshots of synced balances and positions (broker values, no market data), per currency with no FX. Breakdowns by asset class (cash and unattributed value included), broker, account and symbol, as shares of total value, plus concentration (largest position, top 5, Herfindahl). Needs the BALANCES and POSITIONS data clusters.
+     * @param asOf Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today. (optional)
+     * @param xFinaticEnvironment  (optional)
+     * @return ApiResponse<AccountAllocationEnvelope?>
+     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IOException Rethrows the OkHttp execute method exception
+     */
+    @Suppress("UNCHECKED_CAST")
+    @Throws(IllegalStateException::class, IOException::class)
+    fun getAllocationWithHttpInfo(asOf: kotlin.String?, xFinaticEnvironment: kotlin.String?) : ApiResponse<AccountAllocationEnvelope?> {
+        val localVariableConfig = getAllocationRequestConfig(asOf = asOf, xFinaticEnvironment = xFinaticEnvironment)
+
+        return request<Unit, AccountAllocationEnvelope>(
+            localVariableConfig
+        )
+    }
+
+    /**
+     * To obtain the request config of the operation getAllocation
+     *
+     * @param asOf Day to report (YYYY-MM-DD, America/New_York). Each account uses its latest snapshot on or before it, at most 7 days old. Defaults to today. (optional)
+     * @param xFinaticEnvironment  (optional)
+     * @return RequestConfig
+     */
+    fun getAllocationRequestConfig(asOf: kotlin.String?, xFinaticEnvironment: kotlin.String?) : RequestConfig<Unit> {
+        val localVariableBody = null
+        val localVariableQuery: MultiValueMap = mutableMapOf<kotlin.String, kotlin.collections.List<kotlin.String>>()
+            .apply {
+                if (asOf != null) {
+                    put("asOf", listOf(parseDateToQueryString(asOf)))
+                }
+            }
+        val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
+        xFinaticEnvironment?.apply { localVariableHeaders["X-Finatic-Environment"] = this.toString() }
+        localVariableHeaders["Accept"] = "application/json"
+
+        return RequestConfig(
+            method = RequestMethod.GET,
+            path = "/api/v1/accounts/allocation",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -495,6 +850,94 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
     }
 
     /**
+     * GET /api/v1/accounts/realized-pnl
+     * Get Accounts Realized Pnl
+     * Realized P&amp;L and trade statistics of every account the session can read.  FIFO over each account&#39;s stored fills of equities, crypto and equity options, per currency. An instrument whose fills do not reconcile with the quantity held now is reported separately (partialRealizedPnl), and futures, forex and CFDs are listed under notComputed. Needs the ORDERS and POSITIONS data clusters.
+     * @param startDate Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all). (optional)
+     * @param endDate Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all). (optional)
+     * @param xFinaticEnvironment  (optional)
+     * @return AccountRealizedPnlEnvelope
+     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IOException Rethrows the OkHttp execute method exception
+     * @throws UnsupportedOperationException If the API returns an informational or redirection response
+     * @throws ClientException If the API returns a client error response
+     * @throws ServerException If the API returns a server error response
+     */
+    @Suppress("UNCHECKED_CAST")
+    @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
+    fun getRealizedPnl(startDate: kotlin.String? = null, endDate: kotlin.String? = null, xFinaticEnvironment: kotlin.String? = null) : AccountRealizedPnlEnvelope {
+        val localVarResponse = getRealizedPnlWithHttpInfo(startDate = startDate, endDate = endDate, xFinaticEnvironment = xFinaticEnvironment)
+
+        return when (localVarResponse.responseType) {
+            ResponseType.Success -> (localVarResponse as Success<*>).data as AccountRealizedPnlEnvelope
+            ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
+            ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
+            ResponseType.ClientError -> {
+                val localVarError = localVarResponse as ClientError<*>
+                throw ClientException("Client error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
+            }
+            ResponseType.ServerError -> {
+                val localVarError = localVarResponse as ServerError<*>
+                throw ServerException("Server error : ${localVarError.statusCode} ${localVarError.message.orEmpty()} ${localVarError.body}", localVarError.statusCode, localVarResponse)
+            }
+        }
+    }
+
+    /**
+     * GET /api/v1/accounts/realized-pnl
+     * Get Accounts Realized Pnl
+     * Realized P&amp;L and trade statistics of every account the session can read.  FIFO over each account&#39;s stored fills of equities, crypto and equity options, per currency. An instrument whose fills do not reconcile with the quantity held now is reported separately (partialRealizedPnl), and futures, forex and CFDs are listed under notComputed. Needs the ORDERS and POSITIONS data clusters.
+     * @param startDate Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all). (optional)
+     * @param endDate Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all). (optional)
+     * @param xFinaticEnvironment  (optional)
+     * @return ApiResponse<AccountRealizedPnlEnvelope?>
+     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IOException Rethrows the OkHttp execute method exception
+     */
+    @Suppress("UNCHECKED_CAST")
+    @Throws(IllegalStateException::class, IOException::class)
+    fun getRealizedPnlWithHttpInfo(startDate: kotlin.String?, endDate: kotlin.String?, xFinaticEnvironment: kotlin.String?) : ApiResponse<AccountRealizedPnlEnvelope?> {
+        val localVariableConfig = getRealizedPnlRequestConfig(startDate = startDate, endDate = endDate, xFinaticEnvironment = xFinaticEnvironment)
+
+        return request<Unit, AccountRealizedPnlEnvelope>(
+            localVariableConfig
+        )
+    }
+
+    /**
+     * To obtain the request config of the operation getRealizedPnl
+     *
+     * @param startDate Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all). (optional)
+     * @param endDate Realized P&amp;L (FIFO over the stored fills) of trades closed between startDate and endDate (New York days, inclusive; default: all). (optional)
+     * @param xFinaticEnvironment  (optional)
+     * @return RequestConfig
+     */
+    fun getRealizedPnlRequestConfig(startDate: kotlin.String?, endDate: kotlin.String?, xFinaticEnvironment: kotlin.String?) : RequestConfig<Unit> {
+        val localVariableBody = null
+        val localVariableQuery: MultiValueMap = mutableMapOf<kotlin.String, kotlin.collections.List<kotlin.String>>()
+            .apply {
+                if (startDate != null) {
+                    put("startDate", listOf(parseDateToQueryString(startDate)))
+                }
+                if (endDate != null) {
+                    put("endDate", listOf(parseDateToQueryString(endDate)))
+                }
+            }
+        val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
+        xFinaticEnvironment?.apply { localVariableHeaders["X-Finatic-Environment"] = this.toString() }
+        localVariableHeaders["Accept"] = "application/json"
+
+        return RequestConfig(
+            method = RequestMethod.GET,
+            path = "/api/v1/accounts/realized-pnl",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+            body = localVariableBody
+        )
+    }
+
+    /**
      * GET /api/v1/accounts/{accountId}/risk-status
      * Get Account Risk Status
      * Get the account&#39;s broker-reported risk / trading-restriction state.  Integrations that do not provide it (see the catalog&#39;s &#x60;&#x60;capabilities.accountRiskStatus&#x60;&#x60;) return &#x60;&#x60;FEATURE_NOT_SUPPORTED&#x60;&#x60; (422), never an empty or normal status.
@@ -572,11 +1015,31 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
     }
 
     /**
-     * GET /api/v1/accounts
-     * List Accounts
-     * List broker accounts visible through active account grants.
+     * enum for parameter groupBy
+     */
+     enum class GroupByGetValueHistory(val value: kotlin.String) {
+         @Json(name = "account") ACCOUNT("account"),
+         @Json(name = "user") USER("user");
+
+        /**
+         * Override [toString()] to avoid using the enum variable name as the value, and instead use
+         * the actual value defined in the API spec file.
+         *
+         * This solves a problem when the variable name and its value are different, and ensures that
+         * the client sends the correct enum values to the server always.
+         */
+        override fun toString(): kotlin.String = "$value"
+     }
+
+    /**
+     * GET /api/v1/accounts/history
+     * Get Accounts Value History
+     * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency). Days without a snapshot are null, never filled. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is &#x60;&#x60;partial&#x60;&#x60;: &#x60;&#x60;totalValue&#x60;&#x60; is null, &#x60;&#x60;observedTotalValue&#x60;&#x60; sums the rest and &#x60;&#x60;missingAccountIds&#x60;&#x60; names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at &#x60;&#x60;coverageStart&#x60;&#x60;. Needs the BALANCES data cluster on each account&#39;s grant.
+     * @param startDate First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history. (optional)
+     * @param endDate Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot. (optional)
+     * @param groupBy Add one rollup per account or per end user (latest value, returns and risk over each group&#39;s own history) under each currency&#39;s groups. (optional)
      * @param xFinaticEnvironment  (optional)
-     * @return ObjectListEnvelope
+     * @return AccountValueHistoryEnvelope
      * @throws IllegalStateException If the request is not correctly configured
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
@@ -585,11 +1048,102 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun listAccounts(xFinaticEnvironment: kotlin.String? = null) : ObjectListEnvelope {
+    fun getValueHistory(startDate: kotlin.String? = null, endDate: kotlin.String? = null, groupBy: GroupByGetValueHistory? = null, xFinaticEnvironment: kotlin.String? = null) : AccountValueHistoryEnvelope {
+        val localVarResponse = getValueHistoryWithHttpInfo(startDate = startDate, endDate = endDate, groupBy = groupBy, xFinaticEnvironment = xFinaticEnvironment)
+
+        return when (localVarResponse.responseType) {
+            ResponseType.Success -> (localVarResponse as Success<*>).data as AccountValueHistoryEnvelope
+            ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
+            ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
+            ResponseType.ClientError -> {
+                val localVarError = localVarResponse as ClientError<*>
+                throw ClientException("Client error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
+            }
+            ResponseType.ServerError -> {
+                val localVarError = localVarResponse as ServerError<*>
+                throw ServerException("Server error : ${localVarError.statusCode} ${localVarError.message.orEmpty()} ${localVarError.body}", localVarError.statusCode, localVarResponse)
+            }
+        }
+    }
+
+    /**
+     * GET /api/v1/accounts/history
+     * Get Accounts Value History
+     * Value over time of every account the session can read, per currency.  One point per day from daily snapshots of synced balances (no FX: one entry per currency). Days without a snapshot are null, never filled. A day where an account that contributed before has no value (it stopped syncing for more than 7 days) is &#x60;&#x60;partial&#x60;&#x60;: &#x60;&#x60;totalValue&#x60;&#x60; is null, &#x60;&#x60;observedTotalValue&#x60;&#x60; sums the rest and &#x60;&#x60;missingAccountIds&#x60;&#x60; names the missing accounts; returns and risk skip that day. A removed account (revoked or closed) leaves as a withdrawal, not a loss. Time-weighted returns (1D, 1W, 1M, YTD, ALL) exclude deposits and withdrawals. History starts at &#x60;&#x60;coverageStart&#x60;&#x60;. Needs the BALANCES data cluster on each account&#39;s grant.
+     * @param startDate First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history. (optional)
+     * @param endDate Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot. (optional)
+     * @param groupBy Add one rollup per account or per end user (latest value, returns and risk over each group&#39;s own history) under each currency&#39;s groups. (optional)
+     * @param xFinaticEnvironment  (optional)
+     * @return ApiResponse<AccountValueHistoryEnvelope?>
+     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IOException Rethrows the OkHttp execute method exception
+     */
+    @Suppress("UNCHECKED_CAST")
+    @Throws(IllegalStateException::class, IOException::class)
+    fun getValueHistoryWithHttpInfo(startDate: kotlin.String?, endDate: kotlin.String?, groupBy: GroupByGetValueHistory?, xFinaticEnvironment: kotlin.String?) : ApiResponse<AccountValueHistoryEnvelope?> {
+        val localVariableConfig = getValueHistoryRequestConfig(startDate = startDate, endDate = endDate, groupBy = groupBy, xFinaticEnvironment = xFinaticEnvironment)
+
+        return request<Unit, AccountValueHistoryEnvelope>(
+            localVariableConfig
+        )
+    }
+
+    /**
+     * To obtain the request config of the operation getValueHistory
+     *
+     * @param startDate First day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the first snapshot. Returns always use all stored history. (optional)
+     * @param endDate Last day of the series (YYYY-MM-DD, America/New_York), inclusive. Defaults to the latest snapshot. (optional)
+     * @param groupBy Add one rollup per account or per end user (latest value, returns and risk over each group&#39;s own history) under each currency&#39;s groups. (optional)
+     * @param xFinaticEnvironment  (optional)
+     * @return RequestConfig
+     */
+    fun getValueHistoryRequestConfig(startDate: kotlin.String?, endDate: kotlin.String?, groupBy: GroupByGetValueHistory?, xFinaticEnvironment: kotlin.String?) : RequestConfig<Unit> {
+        val localVariableBody = null
+        val localVariableQuery: MultiValueMap = mutableMapOf<kotlin.String, kotlin.collections.List<kotlin.String>>()
+            .apply {
+                if (startDate != null) {
+                    put("startDate", listOf(parseDateToQueryString(startDate)))
+                }
+                if (endDate != null) {
+                    put("endDate", listOf(parseDateToQueryString(endDate)))
+                }
+                if (groupBy != null) {
+                    put("groupBy", listOf(groupBy.value))
+                }
+            }
+        val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
+        xFinaticEnvironment?.apply { localVariableHeaders["X-Finatic-Environment"] = this.toString() }
+        localVariableHeaders["Accept"] = "application/json"
+
+        return RequestConfig(
+            method = RequestMethod.GET,
+            path = "/api/v1/accounts/history",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+            body = localVariableBody
+        )
+    }
+
+    /**
+     * GET /api/v1/accounts
+     * List Accounts
+     * List broker accounts visible through active account grants.
+     * @param xFinaticEnvironment  (optional)
+     * @return FDXV1AccountListEnvelope
+     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IOException Rethrows the OkHttp execute method exception
+     * @throws UnsupportedOperationException If the API returns an informational or redirection response
+     * @throws ClientException If the API returns a client error response
+     * @throws ServerException If the API returns a server error response
+     */
+    @Suppress("UNCHECKED_CAST")
+    @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
+    fun listAccounts(xFinaticEnvironment: kotlin.String? = null) : FDXV1AccountListEnvelope {
         val localVarResponse = listAccountsWithHttpInfo(xFinaticEnvironment = xFinaticEnvironment)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as ObjectListEnvelope
+            ResponseType.Success -> (localVarResponse as Success<*>).data as FDXV1AccountListEnvelope
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -608,16 +1162,16 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      * List Accounts
      * List broker accounts visible through active account grants.
      * @param xFinaticEnvironment  (optional)
-     * @return ApiResponse<ObjectListEnvelope?>
+     * @return ApiResponse<FDXV1AccountListEnvelope?>
      * @throws IllegalStateException If the request is not correctly configured
      * @throws IOException Rethrows the OkHttp execute method exception
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun listAccountsWithHttpInfo(xFinaticEnvironment: kotlin.String?) : ApiResponse<ObjectListEnvelope?> {
+    fun listAccountsWithHttpInfo(xFinaticEnvironment: kotlin.String?) : ApiResponse<FDXV1AccountListEnvelope?> {
         val localVariableConfig = listAccountsRequestConfig(xFinaticEnvironment = xFinaticEnvironment)
 
-        return request<Unit, ObjectListEnvelope>(
+        return request<Unit, FDXV1AccountListEnvelope>(
             localVariableConfig
         )
     }
@@ -654,7 +1208,7 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      * @param offset  (optional, default to 0)
      * @param pageToken Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor. (optional)
      * @param xFinaticEnvironment  (optional)
-     * @return ObjectListEnvelope
+     * @return FDXV1BalanceListEnvelope
      * @throws IllegalStateException If the request is not correctly configured
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
@@ -663,11 +1217,11 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun listBalances(accountId: java.util.UUID, limit: kotlin.Int? = 100, offset: kotlin.Int? = 0, pageToken: kotlin.String? = null, xFinaticEnvironment: kotlin.String? = null) : ObjectListEnvelope {
+    fun listBalances(accountId: java.util.UUID, limit: kotlin.Int? = 100, offset: kotlin.Int? = 0, pageToken: kotlin.String? = null, xFinaticEnvironment: kotlin.String? = null) : FDXV1BalanceListEnvelope {
         val localVarResponse = listBalancesWithHttpInfo(accountId = accountId, limit = limit, offset = offset, pageToken = pageToken, xFinaticEnvironment = xFinaticEnvironment)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as ObjectListEnvelope
+            ResponseType.Success -> (localVarResponse as Success<*>).data as FDXV1BalanceListEnvelope
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -690,16 +1244,16 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      * @param offset  (optional, default to 0)
      * @param pageToken Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor. (optional)
      * @param xFinaticEnvironment  (optional)
-     * @return ApiResponse<ObjectListEnvelope?>
+     * @return ApiResponse<FDXV1BalanceListEnvelope?>
      * @throws IllegalStateException If the request is not correctly configured
      * @throws IOException Rethrows the OkHttp execute method exception
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun listBalancesWithHttpInfo(accountId: java.util.UUID, limit: kotlin.Int?, offset: kotlin.Int?, pageToken: kotlin.String?, xFinaticEnvironment: kotlin.String?) : ApiResponse<ObjectListEnvelope?> {
+    fun listBalancesWithHttpInfo(accountId: java.util.UUID, limit: kotlin.Int?, offset: kotlin.Int?, pageToken: kotlin.String?, xFinaticEnvironment: kotlin.String?) : ApiResponse<FDXV1BalanceListEnvelope?> {
         val localVariableConfig = listBalancesRequestConfig(accountId = accountId, limit = limit, offset = offset, pageToken = pageToken, xFinaticEnvironment = xFinaticEnvironment)
 
-        return request<Unit, ObjectListEnvelope>(
+        return request<Unit, FDXV1BalanceListEnvelope>(
             localVariableConfig
         )
     }
@@ -735,6 +1289,109 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
         return RequestConfig(
             method = RequestMethod.GET,
             path = "/api/v1/accounts/{accountId}/balances".replace("{"+"accountId"+"}", encodeURIComponent(accountId.toString())),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+            body = localVariableBody
+        )
+    }
+
+    /**
+     * GET /api/v1/accounts/{accountId}/fills
+     * List Account Fills
+     * Account-level fills for history imports; use instead of per-order fills.  Newest first by executedAt. Pass meta.next_page_token as pageToken to fetch the next page. startDate is inclusive, endDate exclusive.
+     * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+     * @param startDate Inclusive ISO-8601 lower bound on executedAt. (optional)
+     * @param endDate Exclusive ISO-8601 upper bound on executedAt. (optional)
+     * @param limit  (optional, default to 100)
+     * @param pageToken Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor. (optional)
+     * @param xFinaticEnvironment  (optional)
+     * @return FDXBrokerOrderFillListEnvelope
+     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IOException Rethrows the OkHttp execute method exception
+     * @throws UnsupportedOperationException If the API returns an informational or redirection response
+     * @throws ClientException If the API returns a client error response
+     * @throws ServerException If the API returns a server error response
+     */
+    @Suppress("UNCHECKED_CAST")
+    @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
+    fun listFills(accountId: java.util.UUID, startDate: kotlin.String? = null, endDate: kotlin.String? = null, limit: kotlin.Int? = 100, pageToken: kotlin.String? = null, xFinaticEnvironment: kotlin.String? = null) : FDXBrokerOrderFillListEnvelope {
+        val localVarResponse = listFillsWithHttpInfo(accountId = accountId, startDate = startDate, endDate = endDate, limit = limit, pageToken = pageToken, xFinaticEnvironment = xFinaticEnvironment)
+
+        return when (localVarResponse.responseType) {
+            ResponseType.Success -> (localVarResponse as Success<*>).data as FDXBrokerOrderFillListEnvelope
+            ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
+            ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
+            ResponseType.ClientError -> {
+                val localVarError = localVarResponse as ClientError<*>
+                throw ClientException("Client error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
+            }
+            ResponseType.ServerError -> {
+                val localVarError = localVarResponse as ServerError<*>
+                throw ServerException("Server error : ${localVarError.statusCode} ${localVarError.message.orEmpty()} ${localVarError.body}", localVarError.statusCode, localVarResponse)
+            }
+        }
+    }
+
+    /**
+     * GET /api/v1/accounts/{accountId}/fills
+     * List Account Fills
+     * Account-level fills for history imports; use instead of per-order fills.  Newest first by executedAt. Pass meta.next_page_token as pageToken to fetch the next page. startDate is inclusive, endDate exclusive.
+     * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+     * @param startDate Inclusive ISO-8601 lower bound on executedAt. (optional)
+     * @param endDate Exclusive ISO-8601 upper bound on executedAt. (optional)
+     * @param limit  (optional, default to 100)
+     * @param pageToken Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor. (optional)
+     * @param xFinaticEnvironment  (optional)
+     * @return ApiResponse<FDXBrokerOrderFillListEnvelope?>
+     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IOException Rethrows the OkHttp execute method exception
+     */
+    @Suppress("UNCHECKED_CAST")
+    @Throws(IllegalStateException::class, IOException::class)
+    fun listFillsWithHttpInfo(accountId: java.util.UUID, startDate: kotlin.String?, endDate: kotlin.String?, limit: kotlin.Int?, pageToken: kotlin.String?, xFinaticEnvironment: kotlin.String?) : ApiResponse<FDXBrokerOrderFillListEnvelope?> {
+        val localVariableConfig = listFillsRequestConfig(accountId = accountId, startDate = startDate, endDate = endDate, limit = limit, pageToken = pageToken, xFinaticEnvironment = xFinaticEnvironment)
+
+        return request<Unit, FDXBrokerOrderFillListEnvelope>(
+            localVariableConfig
+        )
+    }
+
+    /**
+     * To obtain the request config of the operation listFills
+     *
+     * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
+     * @param startDate Inclusive ISO-8601 lower bound on executedAt. (optional)
+     * @param endDate Exclusive ISO-8601 upper bound on executedAt. (optional)
+     * @param limit  (optional, default to 100)
+     * @param pageToken Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor. (optional)
+     * @param xFinaticEnvironment  (optional)
+     * @return RequestConfig
+     */
+    fun listFillsRequestConfig(accountId: java.util.UUID, startDate: kotlin.String?, endDate: kotlin.String?, limit: kotlin.Int?, pageToken: kotlin.String?, xFinaticEnvironment: kotlin.String?) : RequestConfig<Unit> {
+        val localVariableBody = null
+        val localVariableQuery: MultiValueMap = mutableMapOf<kotlin.String, kotlin.collections.List<kotlin.String>>()
+            .apply {
+                if (startDate != null) {
+                    put("startDate", listOf(parseDateToQueryString(startDate)))
+                }
+                if (endDate != null) {
+                    put("endDate", listOf(parseDateToQueryString(endDate)))
+                }
+                if (limit != null) {
+                    put("limit", listOf(limit.toString()))
+                }
+                if (pageToken != null) {
+                    put("pageToken", listOf(pageToken.toString()))
+                }
+            }
+        val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
+        xFinaticEnvironment?.apply { localVariableHeaders["X-Finatic-Environment"] = this.toString() }
+        localVariableHeaders["Accept"] = "application/json"
+
+        return RequestConfig(
+            method = RequestMethod.GET,
+            path = "/api/v1/accounts/{accountId}/fills".replace("{"+"accountId"+"}", encodeURIComponent(accountId.toString())),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -1139,7 +1796,7 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      * @param cursor  (optional)
      * @param pageToken Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor. (optional)
      * @param xFinaticEnvironment  (optional)
-     * @return ObjectListEnvelope
+     * @return FDXV1TransactionListEnvelope
      * @throws IllegalStateException If the request is not correctly configured
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
@@ -1148,11 +1805,11 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun listTransactions(accountId: java.util.UUID, limit: kotlin.Int? = 100, offset: kotlin.Int? = 0, syncBatchId: java.util.UUID? = null, cursor: kotlin.String? = null, pageToken: kotlin.String? = null, xFinaticEnvironment: kotlin.String? = null) : ObjectListEnvelope {
+    fun listTransactions(accountId: java.util.UUID, limit: kotlin.Int? = 100, offset: kotlin.Int? = 0, syncBatchId: java.util.UUID? = null, cursor: kotlin.String? = null, pageToken: kotlin.String? = null, xFinaticEnvironment: kotlin.String? = null) : FDXV1TransactionListEnvelope {
         val localVarResponse = listTransactionsWithHttpInfo(accountId = accountId, limit = limit, offset = offset, syncBatchId = syncBatchId, cursor = cursor, pageToken = pageToken, xFinaticEnvironment = xFinaticEnvironment)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as ObjectListEnvelope
+            ResponseType.Success -> (localVarResponse as Success<*>).data as FDXV1TransactionListEnvelope
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -1177,16 +1834,16 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      * @param cursor  (optional)
      * @param pageToken Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor. (optional)
      * @param xFinaticEnvironment  (optional)
-     * @return ApiResponse<ObjectListEnvelope?>
+     * @return ApiResponse<FDXV1TransactionListEnvelope?>
      * @throws IllegalStateException If the request is not correctly configured
      * @throws IOException Rethrows the OkHttp execute method exception
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun listTransactionsWithHttpInfo(accountId: java.util.UUID, limit: kotlin.Int?, offset: kotlin.Int?, syncBatchId: java.util.UUID?, cursor: kotlin.String?, pageToken: kotlin.String?, xFinaticEnvironment: kotlin.String?) : ApiResponse<ObjectListEnvelope?> {
+    fun listTransactionsWithHttpInfo(accountId: java.util.UUID, limit: kotlin.Int?, offset: kotlin.Int?, syncBatchId: java.util.UUID?, cursor: kotlin.String?, pageToken: kotlin.String?, xFinaticEnvironment: kotlin.String?) : ApiResponse<FDXV1TransactionListEnvelope?> {
         val localVariableConfig = listTransactionsRequestConfig(accountId = accountId, limit = limit, offset = offset, syncBatchId = syncBatchId, cursor = cursor, pageToken = pageToken, xFinaticEnvironment = xFinaticEnvironment)
 
-        return request<Unit, ObjectListEnvelope>(
+        return request<Unit, FDXV1TransactionListEnvelope>(
             localVariableConfig
         )
     }

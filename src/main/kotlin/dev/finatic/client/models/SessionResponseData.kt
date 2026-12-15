@@ -27,6 +27,7 @@ import com.squareup.moshi.JsonClass
  * @param expiresAt Session expiration time
  * @param sessionId Session ID
  * @param status Session status
+ * @param mtIngestOrigin 
  * @param portalConnectionManagementPending True when a valid provisional user_id was applied: trading/data may proceed, but portal connection-management still requires link-user / OTP step-up.
  * @param providedUserIdRejected True when a provisional user_id was supplied on start but was not applied (invalid UUID or no broker connection with company access for this company).
  * @param userId 
@@ -50,6 +51,9 @@ data class SessionResponseData (
     /* Session status */
     @Json(name = "status")
     val status: SessionStatus,
+
+    @Json(name = "mt_ingest_origin")
+    val mtIngestOrigin: kotlin.String? = null,
 
     /* True when a valid provisional user_id was applied: trading/data may proceed, but portal connection-management still requires link-user / OTP step-up. */
     @Json(name = "portal_connection_management_pending")
