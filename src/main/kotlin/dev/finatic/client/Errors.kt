@@ -28,12 +28,14 @@ class FinaticApiException(
     if (statusCode != 0) append(" (HTTP ").append(statusCode).append(")")
 }, cause)
 
-/** field = error.field, else error.details.field, else first error.fields[].path, else first 422 detail[].loc joined by ".". */
+/** field = error.field, else error.details.field, else first error.fields[].path, else first error.details.errors[].loc joined by ".", else first 422 detail[].loc joined by ".". */
 internal fun extractErrorField(error: Map<String, Any?>?, body: Map<String, Any?>?): String? {
     fun text(v: Any?): String? = (v as? String)?.takeIf { it.isNotEmpty() }
     text(error?.get("field"))?.let { return it }
     (error?.get("details") as? Map<*, *>)?.let { text(it["field"])?.let { f -> return f } }
     ((error?.get("fields") as? List<*>)?.firstOrNull() as? Map<*, *>)?.let { text(it["path"])?.let { f -> return f } }
+    val errLoc = (((error?.get("details") as? Map<*, *>)?.get("errors") as? List<*>)?.firstOrNull() as? Map<*, *>)?.get("loc") as? List<*>
+    errLoc?.joinToString(".")?.takeIf { it.isNotEmpty() }?.let { return it }
     val detail = (body?.get("detail") ?: error?.get("detail")) as? List<*>
     val loc = (detail?.firstOrNull() as? Map<*, *>)?.get("loc") as? List<*>
     return loc?.joinToString(".")?.takeIf { it.isNotEmpty() }

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Breaking changes
+
+- Network failures (no response) now throw `FinaticApiException` (code `network_error`, `statusCode` 0) instead of a raw `java.io.IOException`. This shipped in 0.4.0.
+
+### Fixes
+
+- `FinaticApiException.field` now also reads the first `error.details.errors[].loc` (the API's validation error shape), so it is no longer null for validation failures.
+- The order sample in the README uses the field names the API accepts.
+- The SDK no longer guesses sandbox from the one-time token (tokens are opaque): without an explicit `environment` no `X-Finatic-Environment` header is sent and the API uses the session's environment.
+
 ## 0.4.0
 
 ### Features
