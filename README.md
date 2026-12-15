@@ -92,21 +92,27 @@ the session, SDK header and retry policy apply.
 
 `Environment.SANDBOX` (constructor `environment`) sends
 `X-Finatic-Environment: sandbox` for Finatic synthetic data. Broker paper/sim
-accounts stay live. Precedence: explicit `environment`, else sandbox when the
-one-time token passed to `startSession` starts with `fntc_sandbox_`, else the
-API default (live). `finatic.environment` shows what is in effect.
+accounts stay live. With no `environment` no header is sent and the API uses
+the environment of the session, which the company API key that created it
+decides (a sandbox key gives a sandbox session). One-time tokens are opaque, so
+the SDK never guesses from them. `finatic.environment` is the option you
+passed, or null.
 
 ## Place an order (idempotency key)
 
 
 Fetch the broker's order schema, then send an idempotent command. The order is a
-free-form map, so provider-specific fields are sent as given:
+free-form map, so provider-specific fields are sent as given (field names are
+camelCase; the schema per account is what `getOrderSchemas` returns):
 
 ```kotlin
 val schemas = finatic.accounts.getOrderSchemas(UUID.fromString(accountId), action = "place")
 val result = finatic.placeOrder(
     accountId,
-    mapOf("symbol" to "AAPL", "side" to "BUY", "orderType" to "MARKET", "quantity" to "1"),
+    mapOf(
+        "symbol" to "AAPL", "assetType" to "equity", "orderType" to "market",
+        "action" to "buy", "orderQty" to 1, "timeInForce" to "day",
+    ),
     idempotencyKey = orderKey, // store it with the order intent: newIdempotencyKey()
 )
 finatic.modifyOrder(accountId, result.order.orderId, mapOf("quantity" to "2"), idempotencyKey = newIdempotencyKey())
