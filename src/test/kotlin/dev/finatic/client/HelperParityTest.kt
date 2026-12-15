@@ -37,6 +37,14 @@ class HelperParityTest {
         assertNull(extractErrorField(mapOf("code" to "x"), null))
     }
 
+    @Test fun fieldFromDetailsErrorsLoc() {
+        server.enqueue(json("""{"trace_id":"t1","error":{"type":"VALIDATION","code":"VALIDATION_ERROR","message":"Invalid order payload for broker: assetType: Field required","status":422,"details":{"errors":[{"type":"missing","loc":["assetType"],"msg":"Field required"}]}}}""", 422))
+        val e = assertFailsWith<FinaticApiException> { client().positions(ACCT).toList() }
+        assertEquals("assetType", e.field)
+        assertEquals("t1", e.traceId)
+        assertEquals(422, e.statusCode)
+    }
+
     @Test fun unprocessableDetailLoc() {
         server.enqueue(json("""{"detail":[{"loc":["query","limit"],"msg":"bad"}]}""", 422))
         val e = assertFailsWith<FinaticApiException> { client().positions(ACCT).toList() }
@@ -69,27 +77,15 @@ class HelperParityTest {
         assertEquals("sandbox", server.takeRequest().headers["X-Finatic-Environment"])
     }
 
-    @Test fun sandboxTokenPrefixDetected() {
+    @Test fun tokenNeverChangesEnvironment() {
         server.enqueue(json(envelope("""{"session_id":"s1","company_id":"c","status":"active","user_id":"u","expires_at":"2026-12-12T13:00:00Z"}""")))
         server.enqueue(json(envelope("[]")))
         val c = FinaticClient(server.baseUrl(), maxRetries = 0)
-        assertNull(c.environment)
         c.startSession("fntc_sandbox_abc")
-        assertEquals(Environment.SANDBOX, c.environment)
+        assertNull(c.environment)
         c.positions(ACCT).toList()
         server.takeRequest()
-        assertEquals("sandbox", server.takeRequest().headers["X-Finatic-Environment"])
-    }
-
-    @Test fun explicitLiveBeatsSandboxPrefixAndLiveTokenStaysUnset() {
-        server.enqueue(json(envelope("""{"session_id":"s1","company_id":"c","status":"active","user_id":"u","expires_at":"2026-12-12T13:00:00Z"}""")))
-        val c = FinaticClient(server.baseUrl(), Environment.LIVE, 0)
-        c.startSession("fntc_sandbox_abc")
-        assertEquals(Environment.LIVE, c.environment)
-        server.enqueue(json(envelope("""{"session_id":"s1","company_id":"c","status":"active","user_id":"u","expires_at":"2026-12-12T13:00:00Z"}""")))
-        val d = FinaticClient(server.baseUrl(), maxRetries = 0)
-        d.startSession("ott_live")
-        assertNull(d.environment)
+        assertNull(server.takeRequest().headers["X-Finatic-Environment"])
     }
 
     // pagination (generic closures)

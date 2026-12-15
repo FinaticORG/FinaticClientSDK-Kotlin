@@ -61,17 +61,12 @@ class FinaticClient @JvmOverloads constructor(
 
     val baseUrl: String = baseUrl.trimEnd('/')
 
-    private val explicitEnvironment: Environment? = environment
-
-    @Volatile
-    private var detectedEnvironment: Environment? = null
-
     /**
-     * The environment requests are sent for: the explicit constructor option, else sandbox when
-     * the one-time token passed to [startSession] carries the `fntc_sandbox_` prefix, else null
-     * (the API default, live).
+     * The explicit constructor option, or null: no `X-Finatic-Environment` header is sent and the
+     * API uses the session's own environment (set by the company API key that created it).
+     * One-time tokens are opaque UUIDs, so the environment is never guessed from them.
      */
-    val environment: Environment? get() = explicitEnvironment ?: detectedEnvironment
+    val environment: Environment? = environment
 
     @Volatile
     var sessionId: String? = null
@@ -125,7 +120,6 @@ class FinaticClient @JvmOverloads constructor(
     @JvmOverloads
     fun startSession(oneTimeToken: String, userId: String? = null): FinaticSession {
         require(oneTimeToken.isNotBlank()) { "oneTimeToken is required (mint it on your backend)" }
-        if (explicitEnvironment == null && oneTimeToken.startsWith("fntc_sandbox_")) detectedEnvironment = Environment.SANDBOX
         val envelope = finaticCall {
             session.startSession(
                 oneTimeToken,
@@ -193,7 +187,7 @@ class FinaticClient @JvmOverloads constructor(
 
     /**
      * Place an order. [order] is the broker order payload (standard fields such as
-     * `symbol`, `side`, `orderType`, `quantity` plus any provider-specific fields; see
+     * `symbol`, `assetType`, `orderType`, `action`, `orderQty`, `timeInForce` plus any provider-specific fields; see
      * `accounts.getOrderSchemas`). It is sent as `{"order": ...}`. [idempotencyKey] is
      * required and makes the call safe to retry.
      */
