@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1
+
+### Fixes
+
+- **sdk:** read validation field from details.errors, drop env guess, fix order sample
+
 ## 0.4.0
 
 ### Features
