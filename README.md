@@ -19,6 +19,21 @@ JVM 11+ bytecode. Android: minSdk 26, or minSdk 24+ with
 enabled (the JSON layer references `java.time`). Add the `INTERNET` permission;
 OkHttp 5 brings AndroidX artifacts, so keep `android.useAndroidX=true`.
 
+## Create a client
+
+```kotlin
+val finatic = FinaticClient(
+    baseUrl = FinaticClient.DEFAULT_BASE_URL,
+    environment = null,   // Environment.SANDBOX / LIVE, or null to auto-detect
+    maxRetries = 3,       // 0 disables retries
+    base = OkHttpClient(), // your own OkHttpClient (timeouts, proxies, ...)
+)
+```
+
+This is a client SDK: it authenticates with a session (one-time token from your
+backend), never a company API key. Webhooks are server-side: verify them with a
+server SDK.
+
 ## Quick start
 
 ```kotlin
@@ -67,15 +82,22 @@ id. The result also exposes `status`, `providedUserIdRejected` and
 EncryptedSharedPreferences) and restore it with `setSession(id)`;
 `getSessionUser()` returns the user bound to the session after Connect.
 
-`Environment.SANDBOX` (constructor `environment`) sends
-`X-Finatic-Environment: sandbox` for Finatic synthetic data. Broker paper/sim
-accounts stay live.
+See "Sandbox vs live" below.
 
 Every generated operation is on `finatic.accounts`, `finatic.accountGrants`,
 `finatic.session` and `finatic.integrations`; they all use `finatic.http`, so
 the session, SDK header and retry policy apply.
 
-## Trading
+## Sandbox vs live
+
+`Environment.SANDBOX` (constructor `environment`) sends
+`X-Finatic-Environment: sandbox` for Finatic synthetic data. Broker paper/sim
+accounts stay live. Precedence: explicit `environment`, else sandbox when the
+one-time token passed to `startSession` starts with `fntc_sandbox_`, else the
+API default (live). `finatic.environment` shows what is in effect.
+
+## Place an order (idempotency key)
+
 
 Fetch the broker's order schema, then send an idempotent command. The order is a
 free-form map, so provider-specific fields are sent as given:
@@ -85,13 +107,15 @@ val schemas = finatic.accounts.getOrderSchemas(UUID.fromString(accountId), actio
 val result = finatic.placeOrder(
     accountId,
     mapOf("symbol" to "AAPL", "side" to "BUY", "orderType" to "MARKET", "quantity" to "1"),
-    idempotencyKey = "partner-order-123",
+    idempotencyKey = orderKey, // store it with the order intent: newIdempotencyKey()
 )
-finatic.modifyOrder(accountId, result.order.orderId, mapOf("quantity" to "2"), idempotencyKey = "partner-order-123-m1")
+finatic.modifyOrder(accountId, result.order.orderId, mapOf("quantity" to "2"), idempotencyKey = newIdempotencyKey())
+finatic.cancelOrder(accountId, result.order.orderId, idempotencyKey = newIdempotencyKey())
 ```
 
-`placeOrder` / `modifyOrder` wrap the map as `{"order": ...}` and require an
-`idempotencyKey` (which also makes them safe to retry).
+`placeOrder` / `modifyOrder` wrap the map as `{"order": ...}`. All three
+calls require a non-blank `idempotencyKey`, sent as `Idempotency-Key`; it is
+what makes them safe to retry.
 
 ## Embed Connect
 
@@ -105,10 +129,10 @@ verify webhooks; this SDK has no webhook surface).
 ## Errors and retries
 
 API errors throw `FinaticApiException` (`statusCode`, `code`, `apiMessage`,
-`traceId`, `details`), both for `{"error": ...}` envelopes and non-2xx
-responses. Use `finaticCall { finatic.accounts.getOrder(...) }` to get the
-same typed error from a generated call. Network failures surface as
-`IOException`.
+`field`, `traceId`, `details`, `category`, `retryAfter`), for `{"error": ...}`
+envelopes, non-2xx responses and network failures (`statusCode` 0, code
+`network_error`). Use `finaticCall { finatic.accounts.getOrder(...) }` to get
+the same typed error from any generated call.
 
 Requests are retried on 429/502/503/504 and connection errors: GET/HEAD/OPTIONS
 always, writes only when they carry an `Idempotency-Key`. Writes without one
@@ -129,6 +153,39 @@ val firstFill = finatic.orderFills(accountId, orderId).firstOrNull()
 lazy `Sequence`s that follow `meta.next_page_token`; `orderFills` follows
 `meta.next_offset`. Pages are fetched as iteration reaches them (blocking), and
 iteration stops on a repeated token or a non-advancing offset.
+
+For any other generated list call, wrap one page in `Pages.byToken` (or
+`Pages.byOffset`) and build the page with `Pages.page`, which throws the typed
+error:
+
+```kotlin
+val rows = Pages.byToken { token ->
+    val e = finaticCall { finatic.accounts.listOrders(UUID.fromString(accountId), pageToken = token) }
+    Pages.page(e.error, e.traceId, e.success?.data, e.success?.meta)
+}
+```
+
+## Realtime (beta)
+
+Beta: realtime is rolling out and may not be enabled on every environment yet.
+Use it for live screens; keep webhooks on your backend and REST for the first
+load and for recovery after `onResumeGap`. Needs a started session.
+
+```kotlin
+val rt = finatic.realtime()
+rt.onResumeGap { reloadFromRest() }
+rt.onError { println(it.message) }
+rt.onStatusChange { status, error -> println(status) }
+val sub = rt.subscribe(events = listOf("order.filled")) { m -> println("${m.sequence} ${m.eventId}") }
+// later
+sub.unsubscribe() // the socket closes with the last subscription
+```
+
+A fresh ticket is fetched on every connect, ping/pong detects dead sockets,
+reconnects use jittered backoff and resume from the last sequence, and events
+are deduplicated per subscription. Handlers run on the client's own thread:
+keep them short. The default socket is OkHttp's WebSocket; pass your own
+`RealtimeSocketFactory` to `RealtimeClient` to replace it.
 
 ## SDK identification
 
