@@ -6,6 +6,17 @@
 
 - **spec:** regenerate from FinaticAPI 3c69819a995e
 
+## 0.2.0
+
+### Features
+
+- **spec:** regenerate from FinaticAPI 6e52f604
+
+### Fixes
+
+- **ci:** remove unconditional dependency auto-enable (#18)
+- **ci:** stage release and spec-sync changes with plain git add -A
+
 ## 0.1.0
 
 First release of the Kotlin mobile client SDK (Android, JVM), at parity with
