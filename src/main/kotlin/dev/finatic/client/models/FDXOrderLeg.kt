@@ -65,7 +65,7 @@ data class FDXOrderLeg (
 
     /* Requested quantity */
     @Json(name = "quantity")
-    val quantity: kotlin.String,
+    val quantity: java.math.BigDecimal,
 
     /* Symbol or instrument identifier */
     @Json(name = "securityId")
@@ -80,7 +80,7 @@ data class FDXOrderLeg (
     val side: kotlin.String,
 
     @Json(name = "averageFillPrice")
-    val averageFillPrice: kotlin.String? = null,
+    val averageFillPrice: java.math.BigDecimal? = null,
 
     @Json(name = "brokerProvidedSymbol")
     val brokerProvidedSymbol: kotlin.String? = null,
@@ -89,7 +89,7 @@ data class FDXOrderLeg (
     val contractCode: kotlin.String? = null,
 
     @Json(name = "contractMultiplier")
-    val contractMultiplier: kotlin.String? = null,
+    val contractMultiplier: java.math.BigDecimal? = null,
 
     @Json(name = "cryptoBaseSymbol")
     val cryptoBaseSymbol: kotlin.String? = null,
@@ -101,7 +101,7 @@ data class FDXOrderLeg (
     val expirationDate: kotlin.String? = null,
 
     @Json(name = "filledQuantity")
-    val filledQuantity: kotlin.String? = null,
+    val filledQuantity: java.math.BigDecimal? = null,
 
     @Json(name = "futureUnderlyingAssetType")
     val futureUnderlyingAssetType: kotlin.String? = null,
@@ -110,10 +110,10 @@ data class FDXOrderLeg (
     val instrument: FDXInstrumentDescriptor? = null,
 
     @Json(name = "limitPrice")
-    val limitPrice: kotlin.String? = null,
+    val limitPrice: java.math.BigDecimal? = null,
 
     @Json(name = "notional")
-    val notional: kotlin.String? = null,
+    val notional: java.math.BigDecimal? = null,
 
     @Json(name = "optionType")
     val optionType: kotlin.String? = null,
@@ -125,19 +125,19 @@ data class FDXOrderLeg (
     val quoteCurrency: kotlin.String? = null,
 
     @Json(name = "remainingQuantity")
-    val remainingQuantity: kotlin.String? = null,
+    val remainingQuantity: java.math.BigDecimal? = null,
 
     @Json(name = "stopPrice")
-    val stopPrice: kotlin.String? = null,
+    val stopPrice: java.math.BigDecimal? = null,
 
     @Json(name = "strikePrice")
-    val strikePrice: kotlin.String? = null,
+    val strikePrice: java.math.BigDecimal? = null,
 
     @Json(name = "tickSize")
-    val tickSize: kotlin.String? = null,
+    val tickSize: java.math.BigDecimal? = null,
 
     @Json(name = "tickValue")
-    val tickValue: kotlin.String? = null,
+    val tickValue: java.math.BigDecimal? = null,
 
     @Json(name = "underlyingSymbol")
     val underlyingSymbol: kotlin.String? = null

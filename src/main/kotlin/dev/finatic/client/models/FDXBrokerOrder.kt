@@ -66,7 +66,7 @@ data class FDXBrokerOrder (
     val clientOrderId: kotlin.String? = null,
 
     @Json(name = "commission")
-    val commission: kotlin.String? = null,
+    val commission: java.math.BigDecimal? = null,
 
     @Json(name = "connectionId")
     val connectionId: kotlin.String? = null,

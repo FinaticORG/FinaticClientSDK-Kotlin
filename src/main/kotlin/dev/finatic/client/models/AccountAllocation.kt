@@ -16,6 +16,7 @@
 package dev.finatic.client.models
 
 import dev.finatic.client.models.CurrencyAllocation
+import dev.finatic.client.models.OutOfDateAccount
 import dev.finatic.client.models.TotalvaluebycurrencyValue
 
 import com.squareup.moshi.Json
@@ -28,6 +29,7 @@ import com.squareup.moshi.JsonClass
  * @param currencies 
  * @param oldestSnapshotDate 
  * @param scope 
+ * @param outOfDateAccounts Accounts of connections that need a reconnect. They are not in any total, share or account count; their currency is partial.
  * @param totalCurrency 
  * @param totalValue 
  * @param totalValueByCurrency Total value per currency (key 'unknown' when the broker gave none); null for a partial currency. Never converted or added across currencies.
@@ -48,6 +50,10 @@ data class AccountAllocation (
 
     @Json(name = "scope")
     val scope: AccountAllocation.Scope,
+
+    /* Accounts of connections that need a reconnect. They are not in any total, share or account count; their currency is partial. */
+    @Json(name = "outOfDateAccounts")
+    val outOfDateAccounts: kotlin.collections.List<OutOfDateAccount>? = null,
 
     @Json(name = "totalCurrency")
     val totalCurrency: kotlin.String? = null,
