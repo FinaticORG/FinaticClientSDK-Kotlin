@@ -27,6 +27,7 @@ import com.squareup.moshi.JsonClass
  * @param brokerId Broker adapter selected by the grant.
  * @param brokerWireSchema 
  * @param eventContract Account-scoped Event Contract capability axes.
+ * @param orderFeaturesByAssetClass Order features keyed by asset class: extendedHours, overnight24h, fractional, notional, shortSelling, tradingSessions, timeInForce (null = not verified).
  * @param orderSchema Developer-facing normalized order JSON Schema.
  * @param supportedOrderTypesByAssetClass Supported order types keyed by normalized asset class.
  */
@@ -48,6 +49,10 @@ data class AccountOrderSchemaResponse (
     /* Account-scoped Event Contract capability axes. */
     @Json(name = "eventContract")
     val eventContract: EventContractCapabilityResponse,
+
+    /* Order features keyed by asset class: extendedHours, overnight24h, fractional, notional, shortSelling, tradingSessions, timeInForce (null = not verified). */
+    @Json(name = "orderFeaturesByAssetClass")
+    val orderFeaturesByAssetClass: kotlin.collections.Map<kotlin.String, kotlin.collections.Map<kotlin.String, kotlin.Any>>,
 
     /* Developer-facing normalized order JSON Schema. */
     @Json(name = "orderSchema")

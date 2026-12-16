@@ -17,6 +17,7 @@ package dev.finatic.client.models
 
 import dev.finatic.client.models.AllocationBucket
 import dev.finatic.client.models.Concentration
+import dev.finatic.client.models.OpenPosition
 
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
@@ -40,6 +41,8 @@ import com.squareup.moshi.JsonClass
  * @param unattributedValue 
  * @param missingAccountIds Ids of the missing accounts.
  * @param missingAccounts Accounts without a recent snapshot.
+ * @param openPositions Every open position (up to 500): valued ones first by absolute value, then the ones without a value.
+ * @param openPositionsTotal Open positions before the row cap.
  * @param partial True when an account in scope that reports this currency has no snapshot in the last 7 days (stopped syncing) and was not removed. Weights then cover the observed accounts only.
  */
 
@@ -98,6 +101,14 @@ data class CurrencyAllocation (
     /* Accounts without a recent snapshot. */
     @Json(name = "missingAccounts")
     val missingAccounts: kotlin.Int? = 0,
+
+    /* Every open position (up to 500): valued ones first by absolute value, then the ones without a value. */
+    @Json(name = "openPositions")
+    val openPositions: kotlin.collections.List<OpenPosition>? = null,
+
+    /* Open positions before the row cap. */
+    @Json(name = "openPositionsTotal")
+    val openPositionsTotal: kotlin.Int? = 0,
 
     /* True when an account in scope that reports this currency has no snapshot in the last 7 days (stopped syncing) and was not removed. Weights then cover the observed accounts only. */
     @Json(name = "partial")

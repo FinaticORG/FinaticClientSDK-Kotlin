@@ -15,7 +15,9 @@
 
 package dev.finatic.client.models
 
+import dev.finatic.client.models.BrokerRealizedCheck
 import dev.finatic.client.models.CoverageDateRange
+import dev.finatic.client.models.CoverageExclusion
 import dev.finatic.client.models.UnreconciledInstrument
 
 import com.squareup.moshi.Json
@@ -28,12 +30,16 @@ import com.squareup.moshi.JsonClass
  * @param dateRange First and last fill of the included instruments.
  * @param fillsExcluded 
  * @param fillsIncluded 
- * @param fillsNotComputed Fills of asset classes we do not compute (futures, forex, CFDs and others); they count against coverage.
+ * @param fillsNotComputed Fills of asset classes we do not compute (forex, CFDs and others); they count against coverage (reason asset_type_not_supported).
  * @param instrumentsExcluded 
  * @param instrumentsIncluded 
  * @param minCoverageRatio Ratio below which the headline figure is not shown.
- * @param sufficient True when coverageRatio reaches minCoverageRatio. When false, clients should not show realized P&L or win rate as a headline (the fills and the breakdown stay available).
+ * @param sufficient True when coverageRatio reaches minCoverageRatio, the expired unsettled share is small and no brokerChecks entry differs. When false, clients should not show realized P&L or win rate as a headline (the fills and the breakdown stay available).
  * @param unreconciledInstruments Instruments excluded from the headline totals because our fills-derived position or cost basis does not reconcile with the broker's. Reported here, never netted into totals.
+ * @param brokerChecks Our P&L for the day and week the broker reports its own realized P&L for (Tradovate, NinjaTrader), next to the broker's figure. A status of differs means fills are likely missing and makes sufficient false.
+ * @param exclusions Every fill left out of the totals, grouped by reason, so a client can say why instead of implying a position mismatch.
+ * @param fillsExpiredUnsettled Fills of futures contracts that expired and settled in cash without a closing fill (reason expired_no_settlement). They are not in the totals, are not counted as missing history in coverageRatio, and are not part of fillsExcluded.
+ * @param fillsWithoutFee Fills in the totals whose commission we do not hold. Their P&L is before fees, so realizedPnl is not net of fees for them (stats.feesComplete is false).
  */
 
 
@@ -52,7 +58,7 @@ data class RealizedPnlCoverage (
     @Json(name = "fillsIncluded")
     val fillsIncluded: kotlin.Int,
 
-    /* Fills of asset classes we do not compute (futures, forex, CFDs and others); they count against coverage. */
+    /* Fills of asset classes we do not compute (forex, CFDs and others); they count against coverage (reason asset_type_not_supported). */
     @Json(name = "fillsNotComputed")
     val fillsNotComputed: kotlin.Int,
 
@@ -66,13 +72,29 @@ data class RealizedPnlCoverage (
     @Json(name = "minCoverageRatio")
     val minCoverageRatio: java.math.BigDecimal,
 
-    /* True when coverageRatio reaches minCoverageRatio. When false, clients should not show realized P&L or win rate as a headline (the fills and the breakdown stay available). */
+    /* True when coverageRatio reaches minCoverageRatio, the expired unsettled share is small and no brokerChecks entry differs. When false, clients should not show realized P&L or win rate as a headline (the fills and the breakdown stay available). */
     @Json(name = "sufficient")
     val sufficient: kotlin.Boolean,
 
     /* Instruments excluded from the headline totals because our fills-derived position or cost basis does not reconcile with the broker's. Reported here, never netted into totals. */
     @Json(name = "unreconciledInstruments")
-    val unreconciledInstruments: kotlin.collections.List<UnreconciledInstrument>
+    val unreconciledInstruments: kotlin.collections.List<UnreconciledInstrument>,
+
+    /* Our P&L for the day and week the broker reports its own realized P&L for (Tradovate, NinjaTrader), next to the broker's figure. A status of differs means fills are likely missing and makes sufficient false. */
+    @Json(name = "brokerChecks")
+    val brokerChecks: kotlin.collections.List<BrokerRealizedCheck>? = null,
+
+    /* Every fill left out of the totals, grouped by reason, so a client can say why instead of implying a position mismatch. */
+    @Json(name = "exclusions")
+    val exclusions: kotlin.collections.List<CoverageExclusion>? = null,
+
+    /* Fills of futures contracts that expired and settled in cash without a closing fill (reason expired_no_settlement). They are not in the totals, are not counted as missing history in coverageRatio, and are not part of fillsExcluded. */
+    @Json(name = "fillsExpiredUnsettled")
+    val fillsExpiredUnsettled: kotlin.Int? = 0,
+
+    /* Fills in the totals whose commission we do not hold. Their P&L is before fees, so realizedPnl is not net of fees for them (stats.feesComplete is false). */
+    @Json(name = "fillsWithoutFee")
+    val fillsWithoutFee: kotlin.Int? = 0
 
 ) {
 

@@ -15,6 +15,7 @@
 
 package dev.finatic.client.models
 
+import dev.finatic.client.models.PublicOrderFeatures
 
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
@@ -25,6 +26,7 @@ import com.squareup.moshi.JsonClass
  * @param caveats Public provider-specific trading caveats.
  * @param orderTypes Supported normalized order types.
  * @param supportsTrading Whether trading is supported for this asset class.
+ * @param orderFeatures 
  */
 
 
@@ -40,7 +42,10 @@ data class PublicTradeCapability (
 
     /* Whether trading is supported for this asset class. */
     @Json(name = "supportsTrading")
-    val supportsTrading: kotlin.Boolean
+    val supportsTrading: kotlin.Boolean,
+
+    @Json(name = "orderFeatures")
+    val orderFeatures: PublicOrderFeatures? = null
 
 ) {
 

@@ -38,9 +38,11 @@ src/main/kotlin/dev/finatic/client/models/AccountValueHistoryEnvelope.kt
 src/main/kotlin/dev/finatic/client/models/AccountValueHistoryPayload.kt
 src/main/kotlin/dev/finatic/client/models/AllocationBucket.kt
 src/main/kotlin/dev/finatic/client/models/AuthenticationType.kt
+src/main/kotlin/dev/finatic/client/models/BrokerRealizedCheck.kt
 src/main/kotlin/dev/finatic/client/models/CatalogEnvironment.kt
 src/main/kotlin/dev/finatic/client/models/Concentration.kt
 src/main/kotlin/dev/finatic/client/models/CoverageDateRange.kt
+src/main/kotlin/dev/finatic/client/models/CoverageExclusion.kt
 src/main/kotlin/dev/finatic/client/models/CurrencyAllocation.kt
 src/main/kotlin/dev/finatic/client/models/CurrencyRealizedPnl.kt
 src/main/kotlin/dev/finatic/client/models/CurrencyValueHistory.kt
@@ -106,6 +108,8 @@ src/main/kotlin/dev/finatic/client/models/ObjectEnvelope.kt
 src/main/kotlin/dev/finatic/client/models/ObjectListEnvelope.kt
 src/main/kotlin/dev/finatic/client/models/ObjectListPayload.kt
 src/main/kotlin/dev/finatic/client/models/ObjectPayload.kt
+src/main/kotlin/dev/finatic/client/models/OpenPosition.kt
+src/main/kotlin/dev/finatic/client/models/OutOfDateAccount.kt
 src/main/kotlin/dev/finatic/client/models/PeriodRealizedPnl.kt
 src/main/kotlin/dev/finatic/client/models/PortalUrlResponse.kt
 src/main/kotlin/dev/finatic/client/models/PortalUrlResponseEnvelope.kt
@@ -120,6 +124,7 @@ src/main/kotlin/dev/finatic/client/models/PublicIntegrationCatalogPayload.kt
 src/main/kotlin/dev/finatic/client/models/PublicIntegrationHealth.kt
 src/main/kotlin/dev/finatic/client/models/PublicIntegrationTimings.kt
 src/main/kotlin/dev/finatic/client/models/PublicOrderExecutionCapability.kt
+src/main/kotlin/dev/finatic/client/models/PublicOrderFeatures.kt
 src/main/kotlin/dev/finatic/client/models/PublicPlatformHealth.kt
 src/main/kotlin/dev/finatic/client/models/PublicResourceCapability.kt
 src/main/kotlin/dev/finatic/client/models/PublicResourceHealth.kt

@@ -33,7 +33,7 @@ import com.squareup.moshi.JsonClass
  * @param heldQuantity 
  * @param lastFillDate 
  * @param partialRealizedPnl 
- * @param reason quantity_mismatch: the quantity our fills leave open differs from the broker's position (history incomplete, or an expiry, assignment or corporate action has no fill). cost_basis_mismatch: quantity matches but the cost of the open lots differs from the broker's cost basis. broker_cost_basis_unavailable: quantity matches but the broker reports no cost basis, so the cost cannot be proven. position_without_fills: the broker reports a position and we hold no fills for it.
+ * @param reason quantity_mismatch: the quantity our fills leave open differs from the broker's position (history incomplete, or an assignment or corporate action has no fill). contract_size_unknown: a futures contract whose size (point value) we do not hold; no P&L is computed and this is NOT a mismatch with the broker's positions. expired_no_settlement: a futures contract past its expiry that settled in cash without a closing fill and the broker no longer holds; its final settlement P&L is not in any total and this is NOT a mismatch with the broker's positions. cost_basis_mismatch: quantity matches but the cost of the open lots differs from the broker's cost basis. broker_cost_basis_unavailable: quantity matches but the broker reports no cost basis, so the cost cannot be proven. position_without_fills: the broker reports a position and we hold no fills for it.
  * @param symbol 
  */
 
@@ -74,7 +74,7 @@ data class UnreconciledInstrument (
     @Json(name = "partialRealizedPnl")
     val partialRealizedPnl: java.math.BigDecimal?,
 
-    /* quantity_mismatch: the quantity our fills leave open differs from the broker's position (history incomplete, or an expiry, assignment or corporate action has no fill). cost_basis_mismatch: quantity matches but the cost of the open lots differs from the broker's cost basis. broker_cost_basis_unavailable: quantity matches but the broker reports no cost basis, so the cost cannot be proven. position_without_fills: the broker reports a position and we hold no fills for it. */
+    /* quantity_mismatch: the quantity our fills leave open differs from the broker's position (history incomplete, or an assignment or corporate action has no fill). contract_size_unknown: a futures contract whose size (point value) we do not hold; no P&L is computed and this is NOT a mismatch with the broker's positions. expired_no_settlement: a futures contract past its expiry that settled in cash without a closing fill and the broker no longer holds; its final settlement P&L is not in any total and this is NOT a mismatch with the broker's positions. cost_basis_mismatch: quantity matches but the cost of the open lots differs from the broker's cost basis. broker_cost_basis_unavailable: quantity matches but the broker reports no cost basis, so the cost cannot be proven. position_without_fills: the broker reports a position and we hold no fills for it. */
     @Json(name = "reason")
     val reason: UnreconciledInstrument.Reason,
 
@@ -84,16 +84,18 @@ data class UnreconciledInstrument (
 ) {
 
     /**
-     * quantity_mismatch: the quantity our fills leave open differs from the broker's position (history incomplete, or an expiry, assignment or corporate action has no fill). cost_basis_mismatch: quantity matches but the cost of the open lots differs from the broker's cost basis. broker_cost_basis_unavailable: quantity matches but the broker reports no cost basis, so the cost cannot be proven. position_without_fills: the broker reports a position and we hold no fills for it.
+     * quantity_mismatch: the quantity our fills leave open differs from the broker's position (history incomplete, or an assignment or corporate action has no fill). contract_size_unknown: a futures contract whose size (point value) we do not hold; no P&L is computed and this is NOT a mismatch with the broker's positions. expired_no_settlement: a futures contract past its expiry that settled in cash without a closing fill and the broker no longer holds; its final settlement P&L is not in any total and this is NOT a mismatch with the broker's positions. cost_basis_mismatch: quantity matches but the cost of the open lots differs from the broker's cost basis. broker_cost_basis_unavailable: quantity matches but the broker reports no cost basis, so the cost cannot be proven. position_without_fills: the broker reports a position and we hold no fills for it.
      *
-     * Values: QUANTITY_MISMATCH,COST_BASIS_MISMATCH,BROKER_COST_BASIS_UNAVAILABLE,POSITION_WITHOUT_FILLS
+     * Values: QUANTITY_MISMATCH,COST_BASIS_MISMATCH,BROKER_COST_BASIS_UNAVAILABLE,POSITION_WITHOUT_FILLS,CONTRACT_SIZE_UNKNOWN,EXPIRED_NO_SETTLEMENT
      */
     @JsonClass(generateAdapter = false)
     enum class Reason(val value: kotlin.String) {
         @Json(name = "quantity_mismatch") QUANTITY_MISMATCH("quantity_mismatch"),
         @Json(name = "cost_basis_mismatch") COST_BASIS_MISMATCH("cost_basis_mismatch"),
         @Json(name = "broker_cost_basis_unavailable") BROKER_COST_BASIS_UNAVAILABLE("broker_cost_basis_unavailable"),
-        @Json(name = "position_without_fills") POSITION_WITHOUT_FILLS("position_without_fills");
+        @Json(name = "position_without_fills") POSITION_WITHOUT_FILLS("position_without_fills"),
+        @Json(name = "contract_size_unknown") CONTRACT_SIZE_UNKNOWN("contract_size_unknown"),
+        @Json(name = "expired_no_settlement") EXPIRED_NO_SETTLEMENT("expired_no_settlement");
     }
 
 }

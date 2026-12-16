@@ -25,6 +25,7 @@ import com.squareup.moshi.JsonClass
  * @param assetClass 
  * @param fills 
  * @param reason 
+ * @param reasonCode 
  */
 
 
@@ -37,10 +38,23 @@ data class NotComputed (
     val fills: kotlin.Int,
 
     @Json(name = "reason")
-    val reason: kotlin.String
+    val reason: kotlin.String,
+
+    @Json(name = "reasonCode")
+    val reasonCode: NotComputed.ReasonCode? = ReasonCode.ASSET_TYPE_NOT_SUPPORTED
 
 ) {
 
+    /**
+     * 
+     *
+     * Values: ASSET_TYPE_NOT_SUPPORTED,SIDE_NOT_BUY_OR_SELL
+     */
+    @JsonClass(generateAdapter = false)
+    enum class ReasonCode(val value: kotlin.String) {
+        @Json(name = "asset_type_not_supported") ASSET_TYPE_NOT_SUPPORTED("asset_type_not_supported"),
+        @Json(name = "side_not_buy_or_sell") SIDE_NOT_BUY_OR_SELL("side_not_buy_or_sell");
+    }
 
 }
 
