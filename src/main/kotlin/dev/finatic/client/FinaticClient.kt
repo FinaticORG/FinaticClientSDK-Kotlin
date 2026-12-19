@@ -128,7 +128,7 @@ class FinaticClient @JvmOverloads constructor(
             )
         }
         envelope.error?.let { throw envelopeException(it, envelope.traceId) }
-        val data = envelope.success?.`data` ?: throw FinaticApiException(0, null, "start session returned no data", envelope.traceId, emptyMap())
+        val data = envelope.success?.`data` ?: throw FinaticApiException(0, "INTERNAL", "start session returned no data", envelope.traceId, emptyMap(), category = "INTERNAL")
         val authenticated = data.status == SessionStatus.ACTIVE && !data.userId.isNullOrEmpty()
         val result = FinaticSession(
             sessionId = data.sessionId,
@@ -170,7 +170,7 @@ class FinaticClient @JvmOverloads constructor(
         val envelope = finaticCall { session.getPortalUrl(id, sessionEnvironment()) }
         envelope.error?.let { throw envelopeException(it, envelope.traceId) }
         val url = envelope.success?.`data`?.portalUrl
-            ?: throw FinaticApiException(0, null, "Invalid portal URL response: missing portal_url", envelope.traceId, emptyMap())
+            ?: throw FinaticApiException(0, "INTERNAL", "Invalid portal URL response: missing portal_url", envelope.traceId, emptyMap(), category = "INTERNAL")
         return PortalUrls.build(url, options)
     }
 
@@ -180,7 +180,7 @@ class FinaticClient @JvmOverloads constructor(
         val envelope = finaticCall { session.getSessionUser(id, sessionEnvironment()) }
         envelope.error?.let { throw envelopeException(it, envelope.traceId) }
         val user = envelope.success?.`data`?.userId
-            ?: throw FinaticApiException(0, null, "session has no user yet", envelope.traceId, emptyMap())
+            ?: throw FinaticApiException(0, "INTERNAL", "session has no user yet", envelope.traceId, emptyMap(), category = "INTERNAL")
         userId = user
         return user
     }
@@ -196,7 +196,7 @@ class FinaticClient @JvmOverloads constructor(
         require(idempotencyKey.isNotBlank()) { "idempotencyKey is required" }
         val e = finaticCall { accounts.placeOrder(uuid(accountId), idempotencyKey, AccountOrderCommandRequest(order = order, broker = broker)) }
         e.error?.let { throw envelopeException(it, e.traceId) }
-        return e.success?.`data` ?: throw FinaticApiException(0, null, "place order returned no data", e.traceId, emptyMap())
+        return e.success?.`data` ?: throw FinaticApiException(0, "INTERNAL", "place order returned no data", e.traceId, emptyMap(), category = "INTERNAL")
     }
 
     /** Modify an order (cancel-replace where the broker has no native modify). Same payload rules as [placeOrder]. */
@@ -205,7 +205,7 @@ class FinaticClient @JvmOverloads constructor(
         require(idempotencyKey.isNotBlank()) { "idempotencyKey is required" }
         val e = finaticCall { accounts.modifyOrder(uuid(accountId), orderId, idempotencyKey, AccountOrderCommandRequest(order = order, broker = broker)) }
         e.error?.let { throw envelopeException(it, e.traceId) }
-        return e.success?.`data` ?: throw FinaticApiException(0, null, "modify order returned no data", e.traceId, emptyMap())
+        return e.success?.`data` ?: throw FinaticApiException(0, "INTERNAL", "modify order returned no data", e.traceId, emptyMap(), category = "INTERNAL")
     }
 
     /** Cancel an order. [idempotencyKey] is required and makes the call safe to retry. */
@@ -214,7 +214,7 @@ class FinaticClient @JvmOverloads constructor(
         require(idempotencyKey.isNotBlank()) { "idempotencyKey is required" }
         val e = finaticCall { accounts.cancelOrder(uuid(accountId), orderId, idempotencyKey, broker = broker) }
         e.error?.let { throw envelopeException(it, e.traceId) }
-        return e.success?.`data` ?: throw FinaticApiException(0, null, "cancel order returned no data", e.traceId, emptyMap())
+        return e.success?.`data` ?: throw FinaticApiException(0, "INTERNAL", "cancel order returned no data", e.traceId, emptyMap(), category = "INTERNAL")
     }
 
     private var realtimeClient: RealtimeClient? = null
@@ -230,7 +230,7 @@ class FinaticClient @JvmOverloads constructor(
             getTicket = {
                 val e = finaticCall { realtimeApi.createRealtimeTicket() }
                 e.error?.let { throw envelopeException(it, e.traceId) }
-                val t = e.success?.`data` ?: throw FinaticApiException(0, null, "realtime ticket returned no data", e.traceId, emptyMap())
+                val t = e.success?.`data` ?: throw FinaticApiException(0, "INTERNAL", "realtime ticket returned no data", e.traceId, emptyMap(), category = "INTERNAL")
                 RealtimeTicket(t.ticket, t.url, t.expiresAt)
             },
             socketFactory = OkHttpRealtimeSocketFactory(http),
@@ -297,17 +297,20 @@ internal fun envelopeException(
     cause: Throwable? = null,
     body: Map<String, Any?>? = null,
     retryAfter: Duration? = null,
-) = FinaticApiException(
-    statusCode = statusCode,
-    code = error["code"] as? String,
-    apiMessage = (error["message"] as? String) ?: "request failed",
-    traceId = traceId,
-    details = error,
-    cause = cause,
-    field = extractErrorField(error, body),
-    category = error["type"] as? String,
-    retryAfter = retryAfter,
-)
+): FinaticApiException {
+    val category = normalizeErrorCategory(error, statusCode)
+    return FinaticApiException(
+        statusCode = statusCode,
+        code = (error["code"] as? String)?.takeIf { it.isNotEmpty() } ?: category,
+        apiMessage = (error["message"] as? String) ?: "request failed",
+        traceId = traceId ?: (error["trace_id"] as? String)?.takeIf { it.isNotEmpty() },
+        details = error,
+        cause = cause,
+        field = extractErrorField(error, body),
+        category = category,
+        retryAfter = retryAfter,
+    )
+}
 
 /**
  * Runs a generated call, turning generated HTTP exceptions and network failures into
@@ -321,11 +324,11 @@ fun <T> finaticCall(block: () -> T): T {
     } catch (e: ServerException) {
         throw httpException(e.statusCode, (e.response as? ServerError<*>)?.body as? String, (e.response as? ServerError<*>)?.headers, e)
     } catch (e: IOException) {
-        throw FinaticApiException(0, "network_error", e.message ?: "network error", null, emptyMap(), e)
+        throw FinaticApiException(0, "network_error", e.message ?: "network error", null, emptyMap(), e, category = "INTERNAL")
     }
 }
 
-private fun httpException(status: Int, body: String?, headers: Map<String, List<String>>?, cause: Throwable): FinaticApiException {
+internal fun httpException(status: Int, body: String?, headers: Map<String, List<String>>?, cause: Throwable): FinaticApiException {
     val parsed: Map<String, Any?>? = try {
         body?.let { Serializer.moshi.adapter<Map<String, Any?>>(errorMapType).fromJson(it) }
     } catch (_: Exception) {
@@ -333,17 +336,23 @@ private fun httpException(status: Int, body: String?, headers: Map<String, List<
     }
     @Suppress("UNCHECKED_CAST")
     val error = parsed?.get("error") as? Map<String, Any?>
-    val traceId = parsed?.get("trace_id") as? String
-    val retryAfter = headers?.entries?.firstOrNull { it.key.equals("Retry-After", ignoreCase = true) }
-        ?.value?.firstOrNull()
+    fun header(name: String) = headers?.entries?.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value?.firstOrNull()
+    val traceId = (parsed?.get("trace_id") as? String)?.takeIf { it.isNotEmpty() }
+        ?: (error?.get("trace_id") as? String)?.takeIf { it.isNotEmpty() }
+        ?: header("X-Trace-Id")?.takeIf { it.isNotBlank() }
+        ?: header("X-Request-Id")?.takeIf { it.isNotBlank() }
+    val retryAfter = header("Retry-After")
         ?.let { FinaticRetry.parseRetryAfter(it) }
         ?.let { Duration.ofMillis(it) }
     return if (error != null) {
         envelopeException(error, traceId, status, cause, parsed, retryAfter)
     } else {
+        val message = (parsed?.get("message") as? String)?.ifBlank { null }
+            ?: body?.take(500)?.ifBlank { null } ?: "HTTP $status"
+        val category = normalizeErrorCategory(mapOf("message" to message), status)
         FinaticApiException(
-            status, null, body?.take(500)?.ifBlank { null } ?: "HTTP $status", traceId, mapOf("body" to body), cause,
-            field = extractErrorField(null, parsed), retryAfter = retryAfter,
+            status, category, message, traceId, mapOf("body" to body), cause,
+            field = extractErrorField(null, parsed), category = category, retryAfter = retryAfter,
         )
     }
 }

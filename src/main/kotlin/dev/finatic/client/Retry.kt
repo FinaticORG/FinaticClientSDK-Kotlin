@@ -37,7 +37,7 @@ object FinaticRetry {
     fun parseRetryAfter(value: String?, nowMillis: Long = System.currentTimeMillis()): Long? {
         val text = value?.trim().orEmpty()
         if (text.isEmpty()) return null
-        text.toDoubleOrNull()?.let { return (maxOf(0.0, it) * 1000).toLong() }
+        text.toDoubleOrNull()?.takeIf { it.isFinite() }?.let { return (maxOf(0.0, it) * 1000).toLong() }
         val format = SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("GMT")
         }
