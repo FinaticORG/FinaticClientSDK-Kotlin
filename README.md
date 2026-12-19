@@ -206,7 +206,7 @@ User-Agent is the same value; pass your own stable `userAgent` if you prefer.
 | `src/main/kotlin/dev/finatic/client/*.kt` | Hand-written client, retries, pagination, Connect URL, errors |
 | `src/main/kotlin/dev/finatic/client/{apis,models,infrastructure}` | Generated from the FinaticAPI OpenAPI contract (openapi-generator 7.18.0, kotlin jvm-okhttp4 + moshi) |
 | `spec/` | Pinned FinaticAPI artifact (+ sha256 provenance) and the curated client spec |
-| `scripts/` | `generate.sh`, `check_drift.sh`, `pull_spec.sh`, release helpers |
+| `scripts/` | `generate.sh`, `tooling.sh` (shared sdk-tooling: curate, drift, pull, version, changelog) |
 
 Fields the contract types as decimal-or-string or enum-or-string (quantities,
 prices, order statuses and sides) are `String` in the generated models, so
@@ -221,7 +221,7 @@ unknown values. Order payloads (`AccountOrderCommandRequest.order`) are
 |------|---------|
 | Test | `./gradlew test` |
 | Regenerate | `scripts/generate.sh` (needs Docker) |
-| Drift check | `scripts/check_drift.sh` |
+| Drift check | `scripts/tooling.sh check_drift` |
 | Smoke vs mock | `mock/run.sh client && ./gradlew -p examples/smoke run` |
 | Android example | `./gradlew -p examples/android-app assembleDebug` |
 
