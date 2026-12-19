@@ -22,7 +22,7 @@ import com.squareup.moshi.JsonClass
 /**
  * FDX broker order types.
  *
- * Values: MARKET,LIMIT,STOP,STOP_LIMIT,TRAILING_STOP
+ * Values: MARKET,LIMIT,STOP,STOP_LIMIT,TRAILING_STOP,MARKET_IF_TOUCHED
  */
 
 @JsonClass(generateAdapter = false)
@@ -41,7 +41,10 @@ enum class FDXOrderType(val value: kotlin.String) {
     STOP_LIMIT("STOP_LIMIT"),
 
     @Json(name = "TRAILING_STOP")
-    TRAILING_STOP("TRAILING_STOP");
+    TRAILING_STOP("TRAILING_STOP"),
+
+    @Json(name = "MARKET_IF_TOUCHED")
+    MARKET_IF_TOUCHED("MARKET_IF_TOUCHED");
 
     /**
      * Override [toString()] to avoid using the enum variable name as the value, and instead use
