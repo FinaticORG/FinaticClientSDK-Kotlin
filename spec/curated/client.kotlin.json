@@ -3560,7 +3560,7 @@
                 "type": "null"
               }
             ],
-            "description": "Order type (MARKET, LIMIT, STOP, etc.) Known values: MARKET, LIMIT, STOP, STOP_LIMIT, TRAILING_STOP.",
+            "description": "Order type (MARKET, LIMIT, STOP, etc.) Known values: MARKET, LIMIT, STOP, STOP_LIMIT, TRAILING_STOP, MARKET_IF_TOUCHED.",
             "title": "Ordertype"
           },
           "orderUpdatedAt": {
@@ -5572,7 +5572,8 @@
           "LIMIT",
           "STOP",
           "STOP_LIMIT",
-          "TRAILING_STOP"
+          "TRAILING_STOP",
+          "MARKET_IF_TOUCHED"
         ],
         "title": "FDXOrderType",
         "type": "string"
