@@ -15,6 +15,7 @@
 
 package dev.finatic.client.models
 
+import dev.finatic.client.models.ConvertedTotal
 import dev.finatic.client.models.CurrencyRealizedPnl
 import dev.finatic.client.models.NotComputed
 import dev.finatic.client.models.RealizedPnlCoverage
@@ -37,6 +38,7 @@ import com.squareup.moshi.JsonClass
  * @param unreconciledInstruments 
  * @param basis Realized P&L and win rate are estimates computed from the fills Finatic holds, not broker-reported figures.
  * @param basisNotice 
+ * @param converted 
  * @param coverage 
  * @param method 
  * @param realizedPnl 
@@ -81,6 +83,9 @@ data class AccountRealizedPnl (
 
     @Json(name = "basisNotice")
     val basisNotice: kotlin.String? = "Estimate computed by Finatic from the fills we hold (FIFO), not a broker-reported figure. Instruments whose fills do not reconcile with the broker's position (quantity and cost basis) are excluded from the totals and listed in coverage.unreconciledInstruments.",
+
+    @Json(name = "converted")
+    val converted: ConvertedTotal? = null,
 
     @Json(name = "coverage")
     val coverage: RealizedPnlCoverage? = null,
