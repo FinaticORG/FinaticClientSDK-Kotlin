@@ -10,6 +10,8 @@ import org.junit.jupiter.api.TestFactory
 import java.math.BigDecimal
 import java.util.concurrent.Executor
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import org.junit.jupiter.api.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -120,5 +122,37 @@ class DecimalConformanceTest {
                 server.close()
             }
         }
+    }
+
+    @TestFactory fun orderBodyWritesAFloatAsItsShortestDigits(): List<DynamicTest> = vectors("serialize_float").map { v ->
+        dynamicTest(v["name"] as String) {
+            val server = MockWebServer().also { it.start() }
+            try {
+                server.enqueue(json(envelope("""{"action":"PLACE","accepted":true,"order":{"orderId":"o1","accountId":"$ACCT","status":"submitted"}}""")))
+                val client = FinaticClient(server.baseUrl()).apply { setSession("sess_1") }
+                val d = (v["double"] as String).toDouble()
+                client.placeOrder(ACCT, mapOf("symbol" to "AAPL", "orderQty" to d, "price" to d, "legs" to listOf(mapOf("quantity" to d))), "idem-1")
+                val wire = server.takeRequest().body!!.utf8()
+                val want = v["expect_wire_number"] as String
+                assertTrue(wire.contains("\"orderQty\":$want,"), "${v["name"]}: $wire")
+                assertTrue(wire.contains("\"price\":$want"), "${v["name"]}: $wire")
+                assertTrue(wire.contains("\"quantity\":$want}"), "${v["name"]}: $wire")
+            } finally {
+                server.close()
+            }
+        }
+    }
+
+    @Test fun nonFiniteFloatsAreRejected() {
+        val text = DecimalConformanceTest::class.java.getResource("/conformance/decimal.json")!!.readText()
+        @Suppress("UNCHECKED_CAST")
+        val rejects = (Moshi.Builder().build().adapter(Any::class.java).fromJson(text) as Map<String, Any?>)["serialize_float_reject"] as List<String>
+        for (name in rejects) {
+            val d = name.toDouble()
+            assertFailsWith<IllegalArgumentException> { Decimals.of(d) }
+            assertFailsWith<IllegalArgumentException> { Decimals.of(d.toFloat()) }
+        }
+        assertEquals("0.1", Decimals.of(0.1).toPlainString())
+        assertEquals("0.1", Decimals.of(0.1f).toPlainString())
     }
 }

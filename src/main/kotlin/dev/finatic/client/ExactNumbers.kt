@@ -55,6 +55,10 @@ internal object ExactNumberAdapterFactory : JsonAdapter.Factory {
             override fun toJson(writer: JsonWriter, value: Any?) {
                 if (value is BigDecimal) {
                     writer.valueSink().use { it.writeUtf8(value.toPlainString()) }
+                } else if (value is Double || value is Float) {
+                    // a native float in a body is accepted for compatibility: shortest round-trip digits, exact number
+                    val exact = if (value is Float) Decimals.of(value) else Decimals.of(value as Double)
+                    writer.valueSink().use { it.writeUtf8(exact.toPlainString()) }
                 } else {
                     delegate.toJson(writer, value)
                 }
