@@ -25,7 +25,7 @@ import com.squareup.moshi.JsonClass
  *
  * @param accountId Broker account identifier
  * @param orderId Finatic canonical order ID
- * @param status Order status Known values: CREATED, SUBMITTED, RECEIVED, NEW, PARTIALLY_FILLED, FILLED, PENDING_CANCEL, PENDING_REPLACE, CANCELLED, REPLACED, REJECTED, EXPIRED.
+ * @param status Order status Known values: CREATED, SUBMITTED, RECEIVED, NEW, PARTIALLY_FILLED, FILLED, PENDING_CANCEL, PENDING_REPLACE, CANCELLED, REPLACED, REJECTED, EXPIRED, ASSIGNED, EXERCISED, CORRECTED.
  * @param brokerOrderId 
  * @param clientOrderId 
  * @param commission 
@@ -55,7 +55,7 @@ data class FDXBrokerOrder (
     @Json(name = "orderId")
     val orderId: kotlin.String,
 
-    /* Order status Known values: CREATED, SUBMITTED, RECEIVED, NEW, PARTIALLY_FILLED, FILLED, PENDING_CANCEL, PENDING_REPLACE, CANCELLED, REPLACED, REJECTED, EXPIRED. */
+    /* Order status Known values: CREATED, SUBMITTED, RECEIVED, NEW, PARTIALLY_FILLED, FILLED, PENDING_CANCEL, PENDING_REPLACE, CANCELLED, REPLACED, REJECTED, EXPIRED, ASSIGNED, EXERCISED, CORRECTED. */
     @Json(name = "status")
     val status: kotlin.String,
 

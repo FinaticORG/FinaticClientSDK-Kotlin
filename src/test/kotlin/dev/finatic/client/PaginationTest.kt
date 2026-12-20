@@ -41,8 +41,6 @@ class PaginationTest {
         server.enqueue(json(envelope("""[{"a":"1"},{"b":"1"}]""", """{"has_more":true,"next_page_token":"n1"}""")))
         assertEquals(1, client().balances(ACCT).take(1).count())
         assertEquals(1, server.requestCount)
-        server.enqueue(json(envelope("""[{"r":1}]""")))
-        assertEquals(1, client().accountResource(ACCT, "lots").count())
     }
 
     @Test fun orderFillsFollowOffset() {

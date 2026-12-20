@@ -23,8 +23,8 @@ import com.squareup.moshi.JsonClass
  * One-time ticket for opening the realtime WebSocket.
  *
  * @param expiresAt When the ticket stops being accepted (UTC).
- * @param ticket Signed one-time ticket. Valid for 30 seconds and for one connection. Pass it as the `ticket` query parameter of `url`.
- * @param url WebSocket URL to open with `?ticket=<ticket>`.
+ * @param ticket Signed one-time ticket. Valid for 30 seconds and for one connection. Send it as an `Authorization: Bearer <ticket>` header when opening `url`, or, where headers cannot be set (browsers), as the first message `{\"type\": \"auth\", \"ticket\": \"<ticket>\"}`. The `?ticket=` query parameter still works for one more release and is logged as deprecated.
+ * @param url WebSocket URL to open. Do not put the ticket in the URL.
  */
 
 
@@ -34,11 +34,11 @@ data class RealtimeTicketResponse (
     @Json(name = "expires_at")
     val expiresAt: kotlin.String,
 
-    /* Signed one-time ticket. Valid for 30 seconds and for one connection. Pass it as the `ticket` query parameter of `url`. */
+    /* Signed one-time ticket. Valid for 30 seconds and for one connection. Send it as an `Authorization: Bearer <ticket>` header when opening `url`, or, where headers cannot be set (browsers), as the first message `{\"type\": \"auth\", \"ticket\": \"<ticket>\"}`. The `?ticket=` query parameter still works for one more release and is logged as deprecated. */
     @Json(name = "ticket")
     val ticket: kotlin.String,
 
-    /* WebSocket URL to open with `?ticket=<ticket>`. */
+    /* WebSocket URL to open. Do not put the ticket in the URL. */
     @Json(name = "url")
     val url: kotlin.String
 
