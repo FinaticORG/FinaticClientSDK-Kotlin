@@ -85,6 +85,42 @@ class RealtimeTest {
         assertTrue(sockets[1].sent.any { it.contains("\"resume\"") && it.contains("\"fromSequence\":9") })
     }
 
+    @Test fun throwingListenersDoNotStopTheClient() {
+        val c = rt()
+        val errors = mutableListOf<RealtimeError>()
+        c.onError { throw IllegalStateException("error listener broke") }
+        c.onError { errors += it }
+        c.onStatusChange { _, _ -> throw NullPointerException("activity is gone") }
+        c.onResumeGap { throw IllegalStateException("gap listener broke") }
+        c.subscribe { }
+        sockets[0].recv(ready)
+        assertEquals(RealtimeStatus.OPEN, c.status)
+        sockets[0].recv("""{"type":"resume_gap","fromSequence":5,"earliestSequence":20,"latestSequence":30}""")
+        sockets[0].listener.onClose(1006)
+        assertEquals(RealtimeStatus.RECONNECTING, c.status)
+        // The reconnect is still scheduled even though every status listener call threw.
+        sched.advance(500)
+        assertEquals(2, tickets)
+        sockets[1].recv(ready)
+        assertEquals(RealtimeStatus.OPEN, c.status)
+        assertTrue(errors.isNotEmpty() && errors.all { it.code == "listener_error" })
+        assertTrue(errors.any { it.message == "gap listener broke" })
+    }
+
+    @Test fun eventsWithoutAnEventIdAreNotDeduplicated() {
+        val c = rt()
+        val got = mutableListOf<RealtimeMessage>()
+        c.subscribe { got += it }
+        sockets[0].recv(ready)
+        sockets[0].recv(event(6, "")); sockets[0].recv(event(7, ""))
+        assertEquals(2, got.size)
+    }
+
+    @Test fun ticketToStringIsRedacted() {
+        val t = RealtimeTicket("tk_secret", "wss://rt.example/ws?ticket=tk_secret", "x")
+        assertTrue("tk_secret" !in t.toString())
+    }
+
     @Test fun resumeGapReported() {
         val c = rt()
         val gaps = mutableListOf<RealtimeResumeGap>()

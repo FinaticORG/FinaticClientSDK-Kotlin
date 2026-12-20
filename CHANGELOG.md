@@ -2,8 +2,14 @@
 
 ## Unreleased
 
+- **Fix (realtime):** a throwing `onStatusChange`/`onResumeGap` listener no longer aborts the state change that called it (the client used to stay `RECONNECTING` with no reconnect scheduled, or kill the realtime thread); the exception goes to `onError` as code `listener_error`. A throwing `onError` listener is ignored. Events with an empty `eventId` are not deduplicated.
+- **Fix (pagination):** **BREAKING (behavior):** `orders`/`transactions`/... and `Pages.byToken`/`byOffset` throw `FinaticApiException` with code `Pages.PAGINATION_STALLED` when `has_more` is true but the next token or offset is missing, repeats an earlier page (A-B-A loops included) or does not advance. They used to stop silently, so a truncated listing looked complete.
+- **Fix (errors):** an error envelope inside an HTTP 2xx keeps the envelope's `error.status` (so a 429/503 is `RATE_LIMITED`/retryable, not 0/INTERNAL); a FastAPI `detail` body gives `detail[0].msg` as the message instead of raw JSON.
+- **Security:** `FinaticSession.toString()` and `RealtimeTicket.toString()` redact the session id, ticket and ticket URL, and an invalid portal URL error no longer includes the (secret) URL.
+- **Docs:** the modify-order example and tests use the wire fields `orderQty`, `action`, `price`, `stopPrice`.
+- **Build:** the jar ships consumer R8/ProGuard rules (`META-INF/proguard/finatic-client.pro`) that keep the Moshi-reflected models, so a minified Android release can decode responses.
 - **Spec:** regenerated from FinaticAPI develop. **BREAKING:** `accountResource` and the generated `getAccountResource` are removed (the API removed `GET /accounts/{accountId}/{resource}`).
-- **BREAKING (realtime):** `RealtimeResumeGap.earliestSequence` is now `Long?` (null when the server holds no events): callers must null-check it. Mark the next version as breaking.
+- **BREAKING (realtime):** `RealtimeResumeGap.earliestSequence` is now `Long?` (null when the server holds no events): callers must null-check it.
 
 ## 0.4.1
 
