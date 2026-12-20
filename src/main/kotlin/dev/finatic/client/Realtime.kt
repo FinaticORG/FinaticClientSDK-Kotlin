@@ -266,18 +266,6 @@ class RealtimeClient @JvmOverloads constructor(
         }
     }
 
-    /** Everything outside the unreserved set is escaped (`encodeURIComponent`-like, UTF-8): never a raw `+`, `&`, `#`, `?`, `=` or space. */
-    private fun percentEncode(value: String): String {
-        val out = StringBuilder()
-        for (b in value.toByteArray(Charsets.UTF_8)) {
-            val c = b.toInt() and 0xFF
-            val ch = c.toChar()
-            if (ch in 'A'..'Z' || ch in 'a'..'z' || ch in '0'..'9' || ch == '-' || ch == '.' || ch == '_' || ch == '~') out.append(ch)
-            else out.append('%').append("0123456789ABCDEF"[c shr 4]).append("0123456789ABCDEF"[c and 15])
-        }
-        return out.toString()
-    }
-
     private fun handleTicketFailure(e: Throwable) {
         val status = (e as? FinaticApiException)?.statusCode
         if (status != null && status in FATAL_TICKET_STATUSES) {
