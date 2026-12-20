@@ -30,8 +30,9 @@ private class FakeScheduler : RealtimeScheduler {
 
 private class FakeSocket(val url: String, val listener: RealtimeSocketListener) : RealtimeSocket {
     val sent = mutableListOf<String>()
+    val auth = mutableListOf<String>()
     var closedWith: Int? = null
-    override fun send(text: String) { sent += text }
+    override fun send(text: String) { if (text.contains("\"type\":\"auth\"")) auth += text else sent += text }
     override fun close(code: Int) { closedWith = code }
     fun recv(json: String) = listener.onMessage(json)
 }
@@ -64,7 +65,8 @@ class RealtimeTest {
         val c = rt()
         val got = mutableListOf<RealtimeMessage>()
         c.subscribe(listOf("order.filled"), listOf("a1")) { got += it }
-        assertEquals("wss://rt.example/ws?ticket=tk1", sockets[0].url)
+        assertEquals("wss://rt.example/ws", sockets[0].url)
+        assertTrue(sockets[0].auth[0].contains("\"ticket\":\"tk1\""))
         assertEquals(RealtimeStatus.CONNECTING, c.status)
         sockets[0].recv(ready)
         assertEquals(RealtimeStatus.OPEN, c.status)

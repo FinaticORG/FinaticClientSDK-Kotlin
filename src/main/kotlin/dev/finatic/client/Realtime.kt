@@ -254,13 +254,13 @@ class RealtimeClient @JvmOverloads constructor(
     }
 
     private fun openSocket(ticket: RealtimeTicket, gen: Int) {
-        val base = ticket.url
-        val url = base + (if (base.contains('?')) "&" else "?") + "ticket=" + percentEncode(ticket.ticket)
+        // The ticket goes in the first message, never in the URL (proxy and access logs).
         try {
-            socket = socketFactory.open(url, object : RealtimeSocketListener {
+            socket = socketFactory.open(ticket.url, object : RealtimeSocketListener {
                 override fun onMessage(text: String) = scheduler.post { if (gen == generation) handleMessage(text) }
                 override fun onClose(code: Int) = scheduler.post { if (gen == generation) { socket = null; handleClose(code) } }
             })
+            send(mapOf("type" to "auth", "ticket" to ticket.ticket))
         } catch (e: Exception) {
             fail(RealtimeError(e.message ?: "WebSocket open failed", cause = e))
         }
