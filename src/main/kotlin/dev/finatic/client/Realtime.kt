@@ -38,8 +38,11 @@ data class RealtimeMessage(val sequence: Long, val subscriptionId: String, val e
     val eventType: String? get() = event["eventType"] as? String ?: event["event_type"] as? String
 }
 
-/** The server could not replay everything since the last processed sequence: reload state through REST. */
-data class RealtimeResumeGap(val fromSequence: Long, val earliestSequence: Long, val latestSequence: Long) {
+/**
+ * The server could not replay everything since the last processed sequence: reload state through REST.
+ * [earliestSequence] is null when nothing is buffered.
+ */
+data class RealtimeResumeGap(val fromSequence: Long, val earliestSequence: Long?, val latestSequence: Long) {
     val action: String = "refresh_via_rest"
 }
 
@@ -116,6 +119,8 @@ class RealtimeClient @JvmOverloads constructor(
     /** Runs the (blocking) ticket fetch off the state-machine thread. */
     private val ticketExecutor: Executor = Executor { Thread(it, "finatic-realtime-ticket").apply { isDaemon = true }.start() },
     private val random: () -> Double = { Random.nextDouble() },
+    /** Milliseconds clock for send pacing; inject a manual one in tests. */
+    private val clock: () -> Long = { System.currentTimeMillis() },
 ) {
     companion object {
         const val PING_INTERVAL_MS = 30_000L
@@ -123,6 +128,9 @@ class RealtimeClient @JvmOverloads constructor(
         const val BACKOFF_BASE_MS = 500L
         const val BACKOFF_MAX_MS = 30_000L
         const val DEDUPE_CAPACITY = 1_000
+        /** The server drops frames past `ready.limits.maxMessagesPerSecond`; sends are queued to stay under it. */
+        const val DEFAULT_MESSAGES_PER_SECOND = 10
+        const val PACING_MARGIN_MS = 50L
         private val FATAL_TICKET_STATUSES = setOf(400, 401, 403, 404, 422)
         private val mapType = Types.newParameterizedType(Map::class.java, String::class.java, Any::class.java)
     }
@@ -144,6 +152,10 @@ class RealtimeClient @JvmOverloads constructor(
     private var pendingPings = 0
     private var cancelReconnect: (() -> Unit)? = null
     private var cancelPing: (() -> Unit)? = null
+    private val outbox = ArrayDeque<Map<String, Any?>>()
+    private val sentAt = ArrayDeque<Long>()
+    private var rateLimit = DEFAULT_MESSAGES_PER_SECOND
+    private var cancelDrain: (() -> Unit)? = null
 
     @Volatile var status: RealtimeStatus = RealtimeStatus.IDLE
         private set
@@ -209,6 +221,7 @@ class RealtimeClient @JvmOverloads constructor(
         ready = false
         cancelReconnect?.invoke(); cancelReconnect = null
         stopPing()
+        clearOutbox()
         dropSocket()
     }
 
@@ -239,7 +252,7 @@ class RealtimeClient @JvmOverloads constructor(
 
     private fun openSocket(ticket: RealtimeTicket, gen: Int) {
         val base = ticket.url
-        val url = base + (if (base.contains('?')) "&" else "?") + "ticket=" + java.net.URLEncoder.encode(ticket.ticket, "UTF-8")
+        val url = base + (if (base.contains('?')) "&" else "?") + "ticket=" + percentEncode(ticket.ticket)
         try {
             socket = socketFactory.open(url, object : RealtimeSocketListener {
                 override fun onMessage(text: String) = scheduler.post { if (gen == generation) handleMessage(text) }
@@ -248,6 +261,18 @@ class RealtimeClient @JvmOverloads constructor(
         } catch (e: Exception) {
             fail(RealtimeError(e.message ?: "WebSocket open failed", cause = e))
         }
+    }
+
+    /** Everything outside the unreserved set is escaped (`encodeURIComponent`-like, UTF-8): never a raw `+`, `&`, `#`, `?`, `=` or space. */
+    private fun percentEncode(value: String): String {
+        val out = StringBuilder()
+        for (b in value.toByteArray(Charsets.UTF_8)) {
+            val c = b.toInt() and 0xFF
+            val ch = c.toChar()
+            if (ch in 'A'..'Z' || ch in 'a'..'z' || ch in '0'..'9' || ch == '-' || ch == '.' || ch == '_' || ch == '~') out.append(ch)
+            else out.append('%').append("0123456789ABCDEF"[c shr 4]).append("0123456789ABCDEF"[c and 15])
+        }
+        return out.toString()
     }
 
     private fun handleTicketFailure(e: Throwable) {
@@ -262,6 +287,7 @@ class RealtimeClient @JvmOverloads constructor(
     private fun handleClose(code: Int) {
         ready = false
         stopPing()
+        clearOutbox()
         when (code) {
             4400, 4403 -> fail(
                 RealtimeError(
@@ -307,25 +333,35 @@ class RealtimeClient @JvmOverloads constructor(
 
     private fun long(v: Any?): Long? = (v as? Number)?.toLong()
 
+    /** A stream position: an integer >= 0 (booleans and fractions are not). */
+    private fun sequence(v: Any?): Long? {
+        val d = (v as? Number)?.toDouble() ?: return null
+        return if (d >= 0 && d == Math.floor(d) && !d.isInfinite()) d.toLong() else null
+    }
+
     private fun handleReady(frame: Map<String, Any?>) {
         ready = true
         attempt = 0
+        val perSecond = ((frame["limits"] as? Map<*, *>)?.get("maxMessagesPerSecond") as? Number)?.toDouble()
+        rateLimit = if (perSecond != null && perSecond == Math.floor(perSecond) && perSecond > 0) perSecond.toInt() else DEFAULT_MESSAGES_PER_SECOND
         subscriptions.values.toList().forEach { sendSubscribe(it) }
         val last = lastSequence
         if (last == null) lastSequence = long(frame["latestSequence"]) ?: 0L
         else send(mapOf("type" to "resume", "fromSequence" to last))
         val seconds = (frame["heartbeatSeconds"] as? Number)?.toDouble()
-        startPing(if (seconds != null) (seconds * 1000).toLong() else PING_INTERVAL_MS)
+        startPing(if (seconds != null && seconds > 0) maxOf((seconds * 1000).toLong(), 1L) else PING_INTERVAL_MS)
         setStatus(RealtimeStatus.OPEN)
     }
 
     @Suppress("UNCHECKED_CAST")
     private fun handleEvent(frame: Map<String, Any?>) {
-        val sequence = long(frame["sequence"]) ?: return
-        val sub = subscriptions[frame["subscriptionId"] as? String]
-        lastSequence = maxOf(lastSequence ?: 0L, sequence)
+        // A malformed frame is ignored whole: it must not move the resume position.
+        val sequence = sequence(frame["sequence"]) ?: return
+        val subscriptionId = frame["subscriptionId"] as? String ?: return
         val event = frame["event"] as? Map<String, Any?> ?: return
-        val message = RealtimeMessage(sequence, frame["subscriptionId"] as String, event)
+        val sub = subscriptions[subscriptionId]
+        lastSequence = maxOf(lastSequence ?: 0L, sequence)
+        val message = RealtimeMessage(sequence, subscriptionId, event)
         if (sub == null || isDuplicate(sub.id, message.eventId)) return
         try {
             sub.handler(message)
@@ -344,7 +380,10 @@ class RealtimeClient @JvmOverloads constructor(
     }
 
     private fun handleResumeGap(frame: Map<String, Any?>) {
-        val gap = RealtimeResumeGap(long(frame["fromSequence"]) ?: 0L, long(frame["earliestSequence"]) ?: 0L, long(frame["latestSequence"]) ?: 0L)
+        val from = sequence(frame["fromSequence"]) ?: return
+        val latest = sequence(frame["latestSequence"]) ?: return
+        val earliest = if (frame["earliestSequence"] == null) null else (sequence(frame["earliestSequence"]) ?: return)
+        val gap = RealtimeResumeGap(from, earliest, latest)
         // The app reloads state now; later resumes start from the live position.
         lastSequence = maxOf(lastSequence ?: 0L, gap.latestSequence)
         gapListeners.forEach { it(gap) }
@@ -368,8 +407,43 @@ class RealtimeClient @JvmOverloads constructor(
         send(m)
     }
 
+    /** Send now if the one-second window has room, else queue (in order) behind it. */
     private fun send(message: Map<String, Any?>) {
+        if (socket == null) return
+        if (outbox.isEmpty() && windowWait() == 0L) {
+            write(message)
+            return
+        }
+        outbox.addLast(message)
+        scheduleDrain()
+    }
+
+    /** Milliseconds until a frame may be sent without exceeding the per-second limit. */
+    private fun windowWait(): Long {
+        if (sentAt.size < rateLimit) return 0L
+        val oldest = sentAt[sentAt.size - rateLimit]
+        return maxOf(oldest + 1000 + PACING_MARGIN_MS - clock(), 0L)
+    }
+
+    private fun write(message: Map<String, Any?>) {
+        sentAt.addLast(clock())
+        while (sentAt.size > rateLimit) sentAt.removeFirst()
         socket?.send(Serializer.moshi.adapter<Map<String, Any?>>(mapType).toJson(message))
+    }
+
+    private fun scheduleDrain() {
+        if (cancelDrain != null || outbox.isEmpty()) return
+        cancelDrain = scheduler.schedule(windowWait()) {
+            cancelDrain = null
+            while (outbox.isNotEmpty() && windowWait() == 0L) write(outbox.removeFirst())
+            scheduleDrain()
+        }
+    }
+
+    private fun clearOutbox() {
+        outbox.clear()
+        sentAt.clear()
+        cancelDrain?.invoke(); cancelDrain = null
     }
 
     private fun startPing(intervalMs: Long) {
