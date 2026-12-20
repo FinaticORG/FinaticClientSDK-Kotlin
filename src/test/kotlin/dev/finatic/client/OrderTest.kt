@@ -53,6 +53,18 @@ class OrderTest {
         assertEquals(listOf(mapOf("leg" to 1.0)), o["providerLegs"])
     }
 
+    @Test fun uppercaseAssetTypeFromAReadModelIsSentAsTheWireValue() {
+        for ((given, wire) in listOf("EQUITY" to "equity", "OPTION" to "equity_option", "Crypto" to "crypto", "event_contract" to "event_contract", "weird" to "weird")) {
+            server.enqueue(json(result))
+            val client = FinaticClient(server.baseUrl()).apply { setSession("sess_1") }
+            val input = mapOf("symbol" to "AAPL", "assetType" to given)
+            client.placeOrder(ACCT, input, idempotencyKey = "idem-a")
+            @Suppress("UNCHECKED_CAST") val o = body(server.takeRequest().body!!.utf8())["order"] as Map<String, Any?>
+            assertEquals(wire, o["assetType"], given)
+            assertEquals(given, input["assetType"], "the caller's map is not mutated")
+        }
+    }
+
     @Test fun modifyOrderSendsPatchWithFields() {
         server.enqueue(json(result.replace("\"PLACE\"", "\"MODIFY\"")))
         val client = FinaticClient(server.baseUrl()).apply { setSession("sess_1") }
