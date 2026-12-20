@@ -35,7 +35,13 @@ data class FinaticSession(
     val authenticated: Boolean,
     val providedUserIdRejected: Boolean,
     val portalConnectionManagementPending: Boolean,
-)
+) {
+    /** The session id is a bearer credential: never print it. */
+    override fun toString(): String =
+        "FinaticSession(sessionId=[redacted], companyId=$companyId, userId=$userId, status=$status, " +
+            "authenticated=$authenticated, providedUserIdRejected=$providedUserIdRejected, " +
+            "portalConnectionManagementPending=$portalConnectionManagementPending)"
+}
 
 /**
  * Finatic mobile client. Session-based: your backend mints a one-time token with its
@@ -291,9 +297,11 @@ internal fun envelopeException(
     body: Map<String, Any?>? = null,
     retryAfter: Duration? = null,
 ): FinaticApiException {
-    val category = normalizeErrorCategory(error, statusCode)
+    // An error envelope inside an HTTP 2xx: the envelope's own status is the real one.
+    val status = if (statusCode != 0) statusCode else envelopeStatus(error["status"])
+    val category = normalizeErrorCategory(error, status)
     return FinaticApiException(
-        statusCode = statusCode,
+        statusCode = status,
         code = (error["code"] as? String)?.takeIf { it.isNotEmpty() } ?: category,
         apiMessage = (error["message"] as? String) ?: "request failed",
         traceId = traceId ?: (error["trace_id"] as? String)?.takeIf { it.isNotEmpty() },
@@ -303,6 +311,19 @@ internal fun envelopeException(
         category = category,
         retryAfter = retryAfter,
     )
+}
+
+private fun envelopeStatus(value: Any?): Int = when (value) {
+    is Number -> value.toInt()
+    is String -> value.trim().toIntOrNull() ?: 0
+    else -> 0
+}
+
+/** FastAPI's `detail`: a string, or a list of `{loc, msg}` whose first `msg` is the useful text. */
+private fun detailMessage(parsed: Map<String, Any?>?): String? = when (val d = parsed?.get("detail")) {
+    is String -> d.ifBlank { null }
+    is List<*> -> ((d.firstOrNull() as? Map<*, *>)?.get("msg") as? String)?.ifBlank { null }
+    else -> null
 }
 
 /**
@@ -341,6 +362,7 @@ internal fun httpException(status: Int, body: String?, headers: Map<String, List
         envelopeException(error, traceId, status, cause, parsed, retryAfter)
     } else {
         val message = (parsed?.get("message") as? String)?.ifBlank { null }
+            ?: detailMessage(parsed)
             ?: body?.take(500)?.ifBlank { null } ?: "HTTP $status"
         val category = normalizeErrorCategory(mapOf("message" to message), status)
         FinaticApiException(

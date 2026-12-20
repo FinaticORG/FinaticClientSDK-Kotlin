@@ -26,7 +26,10 @@ import kotlin.random.Random
 enum class RealtimeStatus { IDLE, CONNECTING, OPEN, RECONNECTING, CLOSED, ERROR }
 
 /** A one-time WebSocket ticket, valid for 30 seconds and for one connection. */
-data class RealtimeTicket(val ticket: String, val url: String, val expiresAt: String)
+data class RealtimeTicket(val ticket: String, val url: String, val expiresAt: String) {
+    /** The ticket is a credential (and the URL may carry it): never print either. */
+    override fun toString(): String = "RealtimeTicket(ticket=[redacted], url=[redacted], expiresAt=$expiresAt)"
+}
 
 /** Failure reported by the realtime client (fatal close, ticket failure, server error frame, handler exception). */
 class RealtimeError(message: String, val code: Any? = null, val subscriptionId: String? = null, cause: Throwable? = null) :
@@ -235,7 +238,7 @@ class RealtimeClient @JvmOverloads constructor(
         lastError = error
         if (next == status && error == null) return
         status = next
-        statusListeners.forEach { it(next, error) }
+        statusListeners.forEach { l -> safely("status listener") { l(next, error) } }
     }
 
     private fun connect() {
@@ -372,7 +375,7 @@ class RealtimeClient @JvmOverloads constructor(
 
     /** At-least-once delivery: skip an event already handled for this subscription. */
     private fun isDuplicate(subscriptionId: String, eventId: String?): Boolean {
-        if (eventId == null) return false
+        if (eventId.isNullOrEmpty()) return false
         val key = "$subscriptionId:$eventId"
         if (!seen.add(key)) return true
         if (seen.size > DEDUPE_CAPACITY) seen.remove(seen.first())
@@ -386,7 +389,7 @@ class RealtimeClient @JvmOverloads constructor(
         val gap = RealtimeResumeGap(from, earliest, latest)
         // The app reloads state now; later resumes start from the live position.
         lastSequence = maxOf(lastSequence ?: 0L, gap.latestSequence)
-        gapListeners.forEach { it(gap) }
+        gapListeners.forEach { l -> safely("resume-gap listener") { l(gap) } }
     }
 
     private fun handleServerError(frame: Map<String, Any?>) {
@@ -398,7 +401,22 @@ class RealtimeClient @JvmOverloads constructor(
         if (rejected && code == "invalid_subscription") unsubscribe(requestId!!)
     }
 
-    private fun emitError(error: RealtimeError) = errorListeners.forEach { it(error) }
+    private fun emitError(error: RealtimeError) = errorListeners.forEach { l ->
+        // An error listener that throws has nowhere left to report to; it must not stop the client.
+        try { l(error) } catch (_: Exception) {}
+    }
+
+    /**
+     * Runs app code. A throwing listener must not abort the state change that called it (a reconnect
+     * would never be scheduled) or kill the realtime thread; it is reported to the error listeners.
+     */
+    private inline fun safely(what: String, block: () -> Unit) {
+        try {
+            block()
+        } catch (e: Exception) {
+            emitError(RealtimeError(e.message ?: "Realtime $what threw", "listener_error", null, e))
+        }
+    }
 
     private fun sendSubscribe(sub: Active) {
         val m = linkedMapOf<String, Any?>("type" to "subscribe", "requestId" to sub.id, "subscriptionId" to sub.id)

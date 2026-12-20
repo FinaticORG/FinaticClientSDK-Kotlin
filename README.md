@@ -115,7 +115,8 @@ val result = finatic.placeOrder(
     ),
     idempotencyKey = orderKey, // store it with the order intent: newIdempotencyKey()
 )
-finatic.modifyOrder(accountId, result.order.orderId, mapOf("quantity" to "2"), idempotencyKey = newIdempotencyKey())
+// Modify sends only what changes, with the same wire names: orderQty, action, price, stopPrice, timeInForce.
+finatic.modifyOrder(accountId, result.order.orderId, mapOf("orderQty" to 2, "price" to "187.50"), idempotencyKey = newIdempotencyKey())
 finatic.cancelOrder(accountId, result.order.orderId, idempotencyKey = newIdempotencyKey())
 ```
 

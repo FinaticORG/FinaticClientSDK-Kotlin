@@ -37,7 +37,8 @@ object PortalUrls {
     /** Apply [options] to a portal URL returned by the API. */
     fun build(portalUrl: String, options: PortalOptions): String {
         val url = portalUrl.toHttpUrlOrNull()
-            ?: throw IllegalArgumentException("Invalid portal URL received from API: $portalUrl")
+            // The portal URL is a secret: never put it in the message.
+            ?: throw IllegalArgumentException("Invalid portal URL received from API")
         val b = url.newBuilder()
         when {
             options.customTheme != null -> {
