@@ -23,10 +23,10 @@ class HelperParityTest {
     // errors
 
     @Test fun fieldFromErrorField() {
-        server.enqueue(json("""{"error":{"type":"validation_error","code":"bad","message":"m","field":"symbol"},"trace_id":"t"}""", 400))
+        server.enqueue(json("""{"error":{"type":"VALIDATION","code":"bad","message":"m","field":"symbol"},"trace_id":"t"}""", 400))
         val e = assertFailsWith<FinaticApiException> { client().positions(ACCT).toList() }
         assertEquals("symbol", e.field)
-        assertEquals("validation_error", e.category)
+        assertEquals("VALIDATION", e.category)
         assertEquals("t", e.traceId)
     }
 
