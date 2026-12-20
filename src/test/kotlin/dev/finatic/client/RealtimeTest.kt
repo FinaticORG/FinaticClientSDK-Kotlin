@@ -53,6 +53,7 @@ class RealtimeTest {
         scheduler = sched,
         ticketExecutor = Executor { it.run() },
         random = { 1.0 },
+        clock = { sched.now },
     ).also { c -> c.onStatusChange { s, _ -> statuses += s } }
 
     private val ready = """{"type":"ready","latestSequence":5,"heartbeatSeconds":30}"""
@@ -186,5 +187,79 @@ class RealtimeTest {
         s.unsubscribe()
         assertEquals(RealtimeStatus.CLOSED, c.status)
         assertEquals(1000, sockets[0].closedWith)
+    }
+
+    @Test fun sendsArePacedToTheServerLimitInOrder() {
+        val c = rt()
+        repeat(12) { c.subscribe { } }
+        sockets[0].recv(ready)
+        // 10 go out at once (the default limit); the rest wait for the one-second window plus the 50 ms margin.
+        assertEquals(10, sockets[0].sent.size)
+        sched.advance(1_000)
+        assertEquals(10, sockets[0].sent.size)
+        sched.advance(60)
+        assertEquals(12, sockets[0].sent.size)
+        assertEquals((1..12).map { "s$it" }, sockets[0].sent.map { Regex("\"subscriptionId\":\"(s\\d+)\"").find(it)!!.groupValues[1] })
+        c.close()
+    }
+
+    @Test fun pacingFollowsReadyLimitsAndResetsPerSocket() {
+        val c = rt()
+        repeat(3) { c.subscribe { } }
+        sockets[0].recv("""{"type":"ready","latestSequence":5,"limits":{"maxMessagesPerSecond":2}}""")
+        assertEquals(2, sockets[0].sent.size)
+        sched.advance(1_060)
+        assertEquals(3, sockets[0].sent.size)
+        sockets[0].listener.onClose(1006); sched.advance(30_000)
+        sockets[1].recv(ready)
+        // history is per socket: a new socket starts with a clean window (3 subscribes + resume = 4 <= 10)
+        assertEquals(4, sockets[1].sent.size)
+        c.close()
+    }
+
+    @Test fun malformedFramesAreIgnoredWholeAndKeepThePosition() {
+        val c = rt()
+        val got = mutableListOf<RealtimeMessage>()
+        val gaps = mutableListOf<RealtimeResumeGap>()
+        c.onResumeGap { gaps += it }
+        c.subscribe { got += it }
+        sockets[0].recv(ready)
+        for (bad in listOf(
+            """{"type":"event","sequence":-1,"subscriptionId":"s1","event":{"eventId":"x"}}""",
+            """{"type":"event","sequence":1.5,"subscriptionId":"s1","event":{"eventId":"x"}}""",
+            """{"type":"event","sequence":true,"subscriptionId":"s1","event":{"eventId":"x"}}""",
+            """{"type":"event","sequence":900,"subscriptionId":7,"event":{"eventId":"x"}}""",
+            """{"type":"event","sequence":900,"subscriptionId":"s1","event":"nope"}""",
+            """{"type":"resume_gap","fromSequence":"1","earliestSequence":2,"latestSequence":900}""",
+            """{"type":"resume_gap","fromSequence":1,"earliestSequence":"2","latestSequence":900}""",
+            """{"type":"future_frame","x":1}""",
+            "not json",
+        )) sockets[0].recv(bad)
+        assertEquals(0, got.size)
+        assertEquals(0, gaps.size)
+        sockets[0].listener.onClose(1006); sched.advance(30_000)
+        sockets[1].recv(ready)
+        assertTrue(sockets[1].sent.last().contains("\"fromSequence\":5"))
+        c.close()
+    }
+
+    @Test fun resumeGapWithNothingBufferedHasNullEarliest() {
+        val c = rt()
+        val gaps = mutableListOf<RealtimeResumeGap>()
+        c.onResumeGap { gaps += it }
+        c.subscribe { }
+        sockets[0].recv(ready)
+        sockets[0].recv("""{"type":"resume_gap","fromSequence":5,"earliestSequence":null,"latestSequence":30}""")
+        assertEquals(RealtimeResumeGap(5, null, 30), gaps.single())
+        c.close()
+    }
+
+    @Test fun fractionalHeartbeatSecondsAreHonoured() {
+        val c = rt()
+        c.subscribe { }
+        sockets[0].recv("""{"type":"ready","latestSequence":5,"heartbeatSeconds":0.2}""")
+        sched.advance(250)
+        assertTrue(sockets[0].sent.any { it.contains("\"ping\"") })
+        c.close()
     }
 }
