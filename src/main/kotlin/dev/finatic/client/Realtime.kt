@@ -1,7 +1,6 @@
 // Hand-written (not generated).
 package dev.finatic.client
 
-import com.squareup.moshi.JsonReader
 import com.squareup.moshi.Types
 import dev.finatic.client.infrastructure.Serializer
 import okhttp3.OkHttpClient
@@ -9,8 +8,6 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
-import okio.Buffer
-import java.math.BigDecimal
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
@@ -337,41 +334,9 @@ class RealtimeClient @JvmOverloads constructor(
         }
     }
 
-    /**
-     * Parses a frame without passing numbers through binary floating point: a whole number that fits is a
-     * [Long]; any other number is a [BigDecimal] (so an 18-decimal quantity or price keeps every digit).
-     */
-    private fun parseFrame(text: String): Map<String, Any?>? {
-        val reader = JsonReader.of(Buffer().writeUtf8(text))
-        @Suppress("UNCHECKED_CAST")
-        val value = readValue(reader) as? Map<String, Any?>
-        return value
-    }
-
-    private fun readValue(reader: JsonReader): Any? = when (reader.peek()) {
-        JsonReader.Token.BEGIN_OBJECT -> {
-            val map = LinkedHashMap<String, Any?>()
-            reader.beginObject()
-            while (reader.hasNext()) map[reader.nextName()] = readValue(reader)
-            reader.endObject()
-            map
-        }
-        JsonReader.Token.BEGIN_ARRAY -> {
-            val list = ArrayList<Any?>()
-            reader.beginArray()
-            while (reader.hasNext()) list += readValue(reader)
-            reader.endArray()
-            list
-        }
-        JsonReader.Token.STRING -> reader.nextString()
-        JsonReader.Token.BOOLEAN -> reader.nextBoolean()
-        JsonReader.Token.NUMBER -> {
-            val raw = reader.nextString()
-            raw.toLongOrNull() ?: BigDecimal(raw)
-        }
-        JsonReader.Token.NULL -> reader.nextNull<Any?>()
-        else -> throw IllegalStateException("unexpected JSON token")
-    }
+    /** Parses a frame with exact numbers: a whole number that fits is a [Long], any other a [BigDecimal]. */
+    @Suppress("UNCHECKED_CAST")
+    private fun parseFrame(text: String): Map<String, Any?>? = ExactJson.parse(text) as? Map<String, Any?>
 
     private fun long(v: Any?): Long? = (v as? Number)?.toLong()
 

@@ -17,6 +17,8 @@ import dev.finatic.client.models.FDXBrokerOrderCommandResult
 import dev.finatic.client.models.FinaticEnvironment
 import dev.finatic.client.models.SessionStartRequest
 import dev.finatic.client.models.SessionStatus
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import java.io.IOException
 import java.time.Duration
@@ -74,6 +76,8 @@ class FinaticClient @JvmOverloads constructor(
      */
     val environment: Environment? = environment
 
+    private val apiBase: HttpUrl? = this.baseUrl.toHttpUrlOrNull()
+
     @Volatile
     var sessionId: String? = null
         private set
@@ -96,7 +100,14 @@ class FinaticClient @JvmOverloads constructor(
             val builder = original.newBuilder()
                 .header(FinaticSdk.HEADER_NAME, FinaticSdk.HEADER_VALUE)
                 .header("User-Agent", userAgent)
-            sessionId?.let { builder.header("x-session-id", it) }
+            // The session id is a bearer credential: only the API host gets it. A realtime ticket URL or any
+            // redirect may point elsewhere.
+            if (sameOrigin(original.url, apiBase)) {
+                sessionId?.let { builder.header("x-session-id", it) }
+            }
+            if (original.header("x-request-id") == null) {
+                builder.header("x-request-id", java.util.UUID.randomUUID().toString())
+            }
             val env = this.environment
             if (env != null && original.header("X-Finatic-Environment") == null) {
                 builder.header("X-Finatic-Environment", env.wire)
@@ -200,7 +211,7 @@ class FinaticClient @JvmOverloads constructor(
     @JvmOverloads
     fun placeOrder(accountId: String, order: Map<String, Any>, idempotencyKey: String, broker: String? = null): FDXBrokerOrderCommandResult {
         require(idempotencyKey.isNotBlank()) { "idempotencyKey is required" }
-        val e = finaticCall { accounts.placeOrder(uuid(accountId), idempotencyKey, AccountOrderCommandRequest(order = normalizeOrderAssetType(order), broker = broker)) }
+        val e = finaticCall { accounts.placeOrder(uuid(accountId), idempotencyKey, AccountOrderCommandRequest(order = prepareEventContractOrder(normalizeOrderAssetType(order)), broker = broker)) }
         e.error?.let { throw envelopeException(it, e.traceId) }
         return e.success?.`data` ?: throw FinaticApiException(0, "INTERNAL", "place order returned no data", e.traceId, emptyMap(), category = "INTERNAL")
     }
@@ -209,7 +220,7 @@ class FinaticClient @JvmOverloads constructor(
     @JvmOverloads
     fun modifyOrder(accountId: String, orderId: String, order: Map<String, Any>, idempotencyKey: String, broker: String? = null): FDXBrokerOrderCommandResult {
         require(idempotencyKey.isNotBlank()) { "idempotencyKey is required" }
-        val e = finaticCall { accounts.modifyOrder(uuid(accountId), orderId, idempotencyKey, AccountOrderCommandRequest(order = normalizeOrderAssetType(order), broker = broker)) }
+        val e = finaticCall { accounts.modifyOrder(uuid(accountId), orderId, idempotencyKey, AccountOrderCommandRequest(order = prepareEventContractOrder(normalizeOrderAssetType(order)), broker = broker)) }
         e.error?.let { throw envelopeException(it, e.traceId) }
         return e.success?.`data` ?: throw FinaticApiException(0, "INTERNAL", "modify order returned no data", e.traceId, emptyMap(), category = "INTERNAL")
     }
@@ -286,6 +297,10 @@ class FinaticClient @JvmOverloads constructor(
         throw IllegalArgumentException("accountId must be a UUID: $accountId", e)
     }
 }
+
+/** Same scheme family (http/https, ws/wss normalise to http/https in OkHttp), host and port as the API base. */
+internal fun sameOrigin(url: HttpUrl, base: HttpUrl?): Boolean =
+    base != null && url.scheme == base.scheme && url.host.equals(base.host, ignoreCase = true) && url.port == base.port
 
 private val errorMapType = Types.newParameterizedType(Map::class.java, String::class.java, Any::class.java)
 
@@ -377,6 +392,31 @@ fun newIdempotencyKey(): String = java.util.UUID.randomUUID().toString()
 
 /** The canonical lowercase asset types the order API accepts (the wire contract). */
 internal val ORDER_ASSET_TYPES = setOf("equity", "equity_option", "crypto", "future", "future_option", "forex", "bond", "cfd", "event_contract")
+
+/** Thrown before any request is sent when an Event Contract order lacks required intent. */
+class EventContractOrderValidationException(message: String) : IllegalArgumentException(message)
+
+/**
+ * Event Contract orders (`assetType` `event_contract`, any case or surrounding spaces) need `positionEffect` /
+ * `position_effect` of `open` or `close` (any case); it is sent lowercase and the asset type canonical, and
+ * anything else fails locally before a request is made. Other asset types pass through unchanged; the API stays
+ * the authority for entitlement, closing-only state and provider enablement. Same rule as the Node SDK
+ * (`prepareEventContractOrderBody`). Never mutates the caller's map.
+ */
+internal fun prepareEventContractOrder(order: Map<String, Any>): Map<String, Any> {
+    val assetKey = if ("assetType" in order) "assetType" else "asset_type"
+    if ((order[assetKey] as? String)?.trim()?.lowercase() != EVENT_CONTRACT_ASSET_TYPE) return order
+    val effectKey = if ("positionEffect" in order) "positionEffect" else "position_effect"
+    val effect = (order[effectKey] as? String)?.trim()?.lowercase().orEmpty()
+    if (effect != "open" && effect != "close") {
+        throw EventContractOrderValidationException(
+            "Event Contract orders require positionEffect \"open\" or \"close\"; no request was sent."
+        )
+    }
+    return order.toMutableMap().also { it[assetKey] = EVENT_CONTRACT_ASSET_TYPE; it[effectKey] = effect }
+}
+
+private const val EVENT_CONTRACT_ASSET_TYPE = "event_contract"
 
 /** Deprecated uppercase public names (`FDXAssetType` values) and their wire values; `OPTION` is `equity_option`. */
 private val ORDER_ASSET_TYPE_ALIASES = mapOf("OPTION" to "equity_option")

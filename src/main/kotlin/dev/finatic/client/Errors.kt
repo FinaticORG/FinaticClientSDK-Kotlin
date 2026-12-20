@@ -71,9 +71,14 @@ internal fun normalizeErrorCategory(error: Map<String, Any?>?, status: Int): Str
     return STATUS_CATEGORIES[status] ?: "INTERNAL"
 }
 
-/** A validation `loc` joined by "."; JSON numbers (parsed as Double) print as integers. */
-private fun joinLoc(loc: List<*>): String =
-    loc.joinToString(".") { if (it is Double && it % 1.0 == 0.0) it.toLong().toString() else it.toString() }
+/** A validation `loc` joined by "."; integral JSON numbers (Long, BigDecimal such as `0.0`, Double) print as integers. */
+private fun joinLoc(loc: List<*>): String = loc.joinToString(".") {
+    when {
+        it is java.math.BigDecimal && it.stripTrailingZeros().scale() <= 0 -> it.toBigInteger().toString()
+        it is Double && it % 1.0 == 0.0 -> it.toLong().toString()
+        else -> it.toString()
+    }
+}
 
 /** field = error.field, else error.details.field, else first error.fields[].path, else first error.details.errors[].loc joined by ".", else first 422 detail[].loc joined by ".". */
 internal fun extractErrorField(error: Map<String, Any?>?, body: Map<String, Any?>?): String? {
