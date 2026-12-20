@@ -200,7 +200,7 @@ class FinaticClient @JvmOverloads constructor(
     @JvmOverloads
     fun placeOrder(accountId: String, order: Map<String, Any>, idempotencyKey: String, broker: String? = null): FDXBrokerOrderCommandResult {
         require(idempotencyKey.isNotBlank()) { "idempotencyKey is required" }
-        val e = finaticCall { accounts.placeOrder(uuid(accountId), idempotencyKey, AccountOrderCommandRequest(order = order, broker = broker)) }
+        val e = finaticCall { accounts.placeOrder(uuid(accountId), idempotencyKey, AccountOrderCommandRequest(order = normalizeOrderAssetType(order), broker = broker)) }
         e.error?.let { throw envelopeException(it, e.traceId) }
         return e.success?.`data` ?: throw FinaticApiException(0, "INTERNAL", "place order returned no data", e.traceId, emptyMap(), category = "INTERNAL")
     }
@@ -209,7 +209,7 @@ class FinaticClient @JvmOverloads constructor(
     @JvmOverloads
     fun modifyOrder(accountId: String, orderId: String, order: Map<String, Any>, idempotencyKey: String, broker: String? = null): FDXBrokerOrderCommandResult {
         require(idempotencyKey.isNotBlank()) { "idempotencyKey is required" }
-        val e = finaticCall { accounts.modifyOrder(uuid(accountId), orderId, idempotencyKey, AccountOrderCommandRequest(order = order, broker = broker)) }
+        val e = finaticCall { accounts.modifyOrder(uuid(accountId), orderId, idempotencyKey, AccountOrderCommandRequest(order = normalizeOrderAssetType(order), broker = broker)) }
         e.error?.let { throw envelopeException(it, e.traceId) }
         return e.success?.`data` ?: throw FinaticApiException(0, "INTERNAL", "modify order returned no data", e.traceId, emptyMap(), category = "INTERNAL")
     }
@@ -374,3 +374,29 @@ internal fun httpException(status: Int, body: String?, headers: Map<String, List
 
 /** A fresh Idempotency-Key for an order call. Store it with the order intent so a retry reuses it. */
 fun newIdempotencyKey(): String = java.util.UUID.randomUUID().toString()
+
+/** The canonical lowercase asset types the order API accepts (the wire contract). */
+internal val ORDER_ASSET_TYPES = setOf("equity", "equity_option", "crypto", "future", "future_option", "forex", "bond", "cfd", "event_contract")
+
+/** Deprecated uppercase public names (`FDXAssetType` values) and their wire values; `OPTION` is `equity_option`. */
+private val ORDER_ASSET_TYPE_ALIASES = mapOf("OPTION" to "equity_option")
+
+/** The wire value for a known asset type (canonical or an uppercase read-model name), else null. */
+internal fun toOrderAssetTypeWire(value: Any?): String? {
+    val text = (value as? String)?.trim() ?: return null
+    ORDER_ASSET_TYPE_ALIASES[text.uppercase()]?.let { return it }
+    return text.lowercase().takeIf { it in ORDER_ASSET_TYPES }
+}
+
+/**
+ * Rewrites a known `assetType` / `asset_type` (for example `EQUITY` copied from a read model) to the lowercase
+ * wire value. Unknown values pass through unchanged: the API stays the authority. Never mutates the caller's map.
+ */
+internal fun normalizeOrderAssetType(order: Map<String, Any>): Map<String, Any> {
+    var out: MutableMap<String, Any>? = null
+    for (key in listOf("assetType", "asset_type")) {
+        val wire = toOrderAssetTypeWire(order[key]) ?: continue
+        if (wire != order[key]) { out = (out ?: order.toMutableMap()).also { it[key] = wire } }
+    }
+    return out ?: order
+}

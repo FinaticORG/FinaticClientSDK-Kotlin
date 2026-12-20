@@ -3,6 +3,8 @@
 ## Unreleased
 
 - **Fix (realtime):** a throwing `onStatusChange`/`onResumeGap` listener no longer aborts the state change that called it (the client used to stay `RECONNECTING` with no reconnect scheduled, or kill the realtime thread); the exception goes to `onError` as code `listener_error`. A throwing `onError` listener is ignored. Events with an empty `eventId` are not deduplicated.
+- **Fix (realtime):** **BREAKING (types):** numbers in an event payload keep every digit: a whole number is a `Long`, any other number a `BigDecimal` (it was a `Double`, which rounds an 18-decimal quantity or price).
+- **Fix (orders):** `placeOrder`/`modifyOrder` send a known `assetType`/`asset_type` as its lowercase wire value (`EQUITY` -> `equity`, `OPTION` -> `equity_option`), so a value copied from a read model is accepted; unknown values pass through unchanged. The caller's map is not mutated.
 - **Fix (pagination):** **BREAKING (behavior):** `orders`/`transactions`/... and `Pages.byToken`/`byOffset` throw `FinaticApiException` with code `Pages.PAGINATION_STALLED` when `has_more` is true but the next token or offset is missing, repeats an earlier page (A-B-A loops included) or does not advance. They used to stop silently, so a truncated listing looked complete.
 - **Fix (errors):** an error envelope inside an HTTP 2xx keeps the envelope's `error.status` (so a 429/503 is `RATE_LIMITED`/retryable, not 0/INTERNAL); a FastAPI `detail` body gives `detail[0].msg` as the message instead of raw JSON.
 - **Security:** `FinaticSession.toString()` and `RealtimeTicket.toString()` redact the session id, ticket and ticket URL, and an invalid portal URL error no longer includes the (secret) URL.
