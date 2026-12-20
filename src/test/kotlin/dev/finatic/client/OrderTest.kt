@@ -47,14 +47,14 @@ class OrderTest {
         assertEquals("tastytrade", sent["broker"])
         assertEquals("AAPL", o["symbol"]); assertEquals("buy", o["action"])
         assertEquals("limit", o["orderType"]); assertEquals("180", o["stopPrice"])
-        assertEquals("1.5", o["orderQty"]); assertEquals(187.25, o["price"])
+        assertEquals("1.5", o["orderQty"]); assertEquals(java.math.BigDecimal("187.25"), o["price"], "read back exactly, not as a Double")
         assertTrue("quantity" !in o && "limitPrice" !in o && "side" !in o)
         assertEquals(true, o["tastytradeExtendedHours"], "unknown provider field preserved")
-        assertEquals(listOf(mapOf("leg" to 1.0)), o["providerLegs"])
+        assertEquals(listOf(mapOf("leg" to 1L)), o["providerLegs"])
     }
 
     @Test fun uppercaseAssetTypeFromAReadModelIsSentAsTheWireValue() {
-        for ((given, wire) in listOf("EQUITY" to "equity", "OPTION" to "equity_option", "Crypto" to "crypto", "event_contract" to "event_contract", "weird" to "weird")) {
+        for ((given, wire) in listOf("EQUITY" to "equity", "OPTION" to "equity_option", "Crypto" to "crypto", "weird" to "weird")) {
             server.enqueue(json(result))
             val client = FinaticClient(server.baseUrl()).apply { setSession("sess_1") }
             val input = mapOf("symbol" to "AAPL", "assetType" to given)

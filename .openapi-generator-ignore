@@ -16,3 +16,4 @@ src/main/kotlin/dev/finatic/client/PortalUrls.kt
 src/main/kotlin/dev/finatic/client/Realtime.kt
 src/main/kotlin/dev/finatic/client/Retry.kt
 src/main/kotlin/dev/finatic/client/Version.kt
+src/main/kotlin/dev/finatic/client/infrastructure/Serializer.kt
