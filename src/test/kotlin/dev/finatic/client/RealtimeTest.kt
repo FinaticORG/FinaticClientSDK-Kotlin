@@ -231,10 +231,11 @@ class RealtimeTest {
         val c = rt()
         repeat(12) { c.subscribe { } }
         sockets[0].recv(ready)
-        // 10 go out at once (the default limit); the rest wait for the one-second window plus the 50 ms margin.
-        assertEquals(10, sockets[0].sent.size)
+        // The auth frame counts toward the window: 9 subscribes go out at once (the default limit is 10), the rest wait
+        // for the one-second window plus the 50 ms margin.
+        assertEquals(9, sockets[0].sent.size)
         sched.advance(1_000)
-        assertEquals(10, sockets[0].sent.size)
+        assertEquals(9, sockets[0].sent.size)
         sched.advance(60)
         assertEquals(12, sockets[0].sent.size)
         assertEquals((1..12).map { "s$it" }, sockets[0].sent.map { Regex("\"subscriptionId\":\"(s\\d+)\"").find(it)!!.groupValues[1] })
@@ -245,7 +246,7 @@ class RealtimeTest {
         val c = rt()
         repeat(3) { c.subscribe { } }
         sockets[0].recv("""{"type":"ready","latestSequence":5,"limits":{"maxMessagesPerSecond":2}}""")
-        assertEquals(2, sockets[0].sent.size)
+        assertEquals(1, sockets[0].sent.size) // the auth frame used the other slot
         sched.advance(1_060)
         assertEquals(3, sockets[0].sent.size)
         sockets[0].listener.onClose(1006); sched.advance(30_000)
