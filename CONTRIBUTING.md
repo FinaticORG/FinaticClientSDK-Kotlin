@@ -18,16 +18,16 @@ examples, Gradle files) is hand-written.
 
 ```bash
 scripts/generate.sh      # curate spec/finaticapi-v1.json and regenerate (Docker)
-scripts/check_drift.sh   # CI gate: the committed tree equals a fresh generation
+scripts/tooling.sh check_drift   # CI gate: the committed tree equals a fresh generation
 ./gradlew test
 mock/run.sh client && ./gradlew -p examples/smoke run   # Prism mock smoke test
 ./gradlew -p examples/android-app assembleDebug        # needs an Android SDK
 ```
 
-`scripts/curate_spec.py` keeps only operations marked for SDKs, drops internal,
+`curate_spec.py` (shared FinaticORG/.github sdk-tooling) keeps only operations marked for SDKs, drops internal,
 portal, owner and MCP routes (and fails if any MCP marker survives), and gives
 every operation a reviewed method name. A new FinaticAPI operation fails
-curation until it gets a `METHOD_NAMES` entry. This is the `client` profile:
+curation until it gets a `METHOD_NAMES` entry in the shared `curate_spec.py` (one PR in FinaticORG/.github `sdk-tooling/`, then `sdk-tooling/repin.sh`). This is the `client` profile:
 every operation that needs the company API key, webhooks and user offboarding
 are removed. The Kotlin generator gets `spec/curated/client.kotlin.json`, where
 scalar unions (enum-or-string, decimal number-or-string) are collapsed to
@@ -42,7 +42,7 @@ regenerates, tests, and opens a `bot/spec-sync` pull request against
 `develop`. It runs nightly and on a `repository_dispatch` event of type
 `finatic-api-spec-updated` (optional `client_payload.sha`). It needs the
 `FINATIC_API_SPEC_TOKEN` secret (contents:read on FinaticORG/FinaticAPI).
-Locally: `GH_TOKEN=... scripts/pull_spec.sh main && scripts/generate.sh`.
+Locally: `GH_TOKEN=... scripts/tooling.sh pull_spec main && scripts/generate.sh`.
 
 ## Releases
 
