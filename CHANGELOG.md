@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Spec:** regenerated from FinaticAPI develop. **BREAKING:** `accountResource` and the generated `getAccountResource` are removed (the API removed `GET /accounts/{accountId}/{resource}`).
 - **BREAKING (realtime):** `RealtimeResumeGap.earliestSequence` is now `Long?` (null when the server holds no events): callers must null-check it. Mark the next version as breaking.
 
 ## 0.4.1

@@ -267,13 +267,6 @@ class FinaticClient @JvmOverloads constructor(
         Pages.page(e.error, e.traceId, e.success?.`data`, e.success?.meta)
     }
 
-    /** Every row of an account resource (`GET /api/v1/accounts/{accountId}/{resource}`). */
-    @JvmOverloads
-    fun accountResource(accountId: String, resource: String, limit: Int? = null) = Pages.byToken { token ->
-        val e = finaticCall { accounts.getAccountResource(uuid(accountId), resource, limit = limit, offset = null, pageToken = token) }
-        Pages.page(e.error, e.traceId, e.success?.`data`, e.success?.meta)
-    }
-
     /** Every fill of an order, following `meta.next_offset` (limit <= 1000). */
     @JvmOverloads
     fun orderFills(accountId: String, orderId: String, limit: Int? = null) = Pages.byOffset { offset ->

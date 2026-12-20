@@ -13,7 +13,8 @@
           "AccountOrderPayload",
           "FDXV1Account",
           "FDXV1Balance",
-          "FDXV1Transaction"
+          "FDXV1Transaction",
+          "PageMeta"
         ]
       }
     ]

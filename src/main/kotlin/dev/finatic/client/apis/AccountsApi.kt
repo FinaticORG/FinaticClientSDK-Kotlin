@@ -38,7 +38,6 @@ import dev.finatic.client.models.FDXV1TransactionListEnvelope
 import dev.finatic.client.models.FinaticAPIErrorResponse
 import dev.finatic.client.models.HoldingChangesEnvelope
 import dev.finatic.client.models.HoldingsAsOfEnvelope
-import dev.finatic.client.models.ObjectListEnvelope
 import dev.finatic.client.models.PositionConcentrationEnvelope
 import dev.finatic.client.models.RiskAdjustedReturnsEnvelope
 import dev.finatic.client.models.TradingBehaviorEnvelope
@@ -599,106 +598,6 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
         return RequestConfig(
             method = RequestMethod.GET,
             path = "/api/v1/accounts/{accountId}/realized-pnl".replace("{"+"accountId"+"}", encodeURIComponent(accountId.toString())),
-            query = localVariableQuery,
-            headers = localVariableHeaders,
-            requiresAuthentication = true,
-            body = localVariableBody
-        )
-    }
-
-    /**
-     * GET /api/v1/accounts/{accountId}/{resource}
-     * List Account Resource
-     * List account-scoped balances, positions, transactions, or orders.
-     * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
-     * @param resource 
-     * @param limit  (optional, default to 100)
-     * @param offset  (optional, default to 0)
-     * @param pageToken Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor. (optional)
-     * @param xFinaticEnvironment  (optional)
-     * @return ObjectListEnvelope
-     * @throws IllegalStateException If the request is not correctly configured
-     * @throws IOException Rethrows the OkHttp execute method exception
-     * @throws UnsupportedOperationException If the API returns an informational or redirection response
-     * @throws ClientException If the API returns a client error response
-     * @throws ServerException If the API returns a server error response
-     */
-    @Suppress("UNCHECKED_CAST")
-    @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun getAccountResource(accountId: java.util.UUID, resource: kotlin.String, limit: kotlin.Int? = 100, offset: kotlin.Int? = 0, pageToken: kotlin.String? = null, xFinaticEnvironment: kotlin.String? = null) : ObjectListEnvelope {
-        val localVarResponse = getAccountResourceWithHttpInfo(accountId = accountId, resource = resource, limit = limit, offset = offset, pageToken = pageToken, xFinaticEnvironment = xFinaticEnvironment)
-
-        return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as ObjectListEnvelope
-            ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
-            ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
-            ResponseType.ClientError -> {
-                val localVarError = localVarResponse as ClientError<*>
-                throw ClientException("Client error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
-            }
-            ResponseType.ServerError -> {
-                val localVarError = localVarResponse as ServerError<*>
-                throw ServerException("Server error : ${localVarError.statusCode} ${localVarError.message.orEmpty()} ${localVarError.body}", localVarError.statusCode, localVarResponse)
-            }
-        }
-    }
-
-    /**
-     * GET /api/v1/accounts/{accountId}/{resource}
-     * List Account Resource
-     * List account-scoped balances, positions, transactions, or orders.
-     * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
-     * @param resource 
-     * @param limit  (optional, default to 100)
-     * @param offset  (optional, default to 0)
-     * @param pageToken Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor. (optional)
-     * @param xFinaticEnvironment  (optional)
-     * @return ApiResponse<ObjectListEnvelope?>
-     * @throws IllegalStateException If the request is not correctly configured
-     * @throws IOException Rethrows the OkHttp execute method exception
-     */
-    @Suppress("UNCHECKED_CAST")
-    @Throws(IllegalStateException::class, IOException::class)
-    fun getAccountResourceWithHttpInfo(accountId: java.util.UUID, resource: kotlin.String, limit: kotlin.Int?, offset: kotlin.Int?, pageToken: kotlin.String?, xFinaticEnvironment: kotlin.String?) : ApiResponse<ObjectListEnvelope?> {
-        val localVariableConfig = getAccountResourceRequestConfig(accountId = accountId, resource = resource, limit = limit, offset = offset, pageToken = pageToken, xFinaticEnvironment = xFinaticEnvironment)
-
-        return request<Unit, ObjectListEnvelope>(
-            localVariableConfig
-        )
-    }
-
-    /**
-     * To obtain the request config of the operation getAccountResource
-     *
-     * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
-     * @param resource 
-     * @param limit  (optional, default to 100)
-     * @param offset  (optional, default to 0)
-     * @param pageToken Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor. (optional)
-     * @param xFinaticEnvironment  (optional)
-     * @return RequestConfig
-     */
-    fun getAccountResourceRequestConfig(accountId: java.util.UUID, resource: kotlin.String, limit: kotlin.Int?, offset: kotlin.Int?, pageToken: kotlin.String?, xFinaticEnvironment: kotlin.String?) : RequestConfig<Unit> {
-        val localVariableBody = null
-        val localVariableQuery: MultiValueMap = mutableMapOf<kotlin.String, kotlin.collections.List<kotlin.String>>()
-            .apply {
-                if (limit != null) {
-                    put("limit", listOf(limit.toString()))
-                }
-                if (offset != null) {
-                    put("offset", listOf(offset.toString()))
-                }
-                if (pageToken != null) {
-                    put("pageToken", listOf(pageToken.toString()))
-                }
-            }
-        val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
-        xFinaticEnvironment?.apply { localVariableHeaders["X-Finatic-Environment"] = this.toString() }
-        localVariableHeaders["Accept"] = "application/json"
-
-        return RequestConfig(
-            method = RequestMethod.GET,
-            path = "/api/v1/accounts/{accountId}/{resource}".replace("{"+"accountId"+"}", encodeURIComponent(accountId.toString())).replace("{"+"resource"+"}", encodeURIComponent(resource.toString())),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -2107,7 +2006,7 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      * List account-scoped balances.
      * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param limit  (optional, default to 100)
-     * @param offset  (optional, default to 0)
+     * @param offset Deprecated: use pageToken (meta.next_page_token). Still accepted. (optional, default to 0)
      * @param pageToken Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor. (optional)
      * @param xFinaticEnvironment  (optional)
      * @return FDXV1BalanceListEnvelope
@@ -2143,7 +2042,7 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      * List account-scoped balances.
      * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param limit  (optional, default to 100)
-     * @param offset  (optional, default to 0)
+     * @param offset Deprecated: use pageToken (meta.next_page_token). Still accepted. (optional, default to 0)
      * @param pageToken Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor. (optional)
      * @param xFinaticEnvironment  (optional)
      * @return ApiResponse<FDXV1BalanceListEnvelope?>
@@ -2165,7 +2064,7 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      *
      * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param limit  (optional, default to 100)
-     * @param offset  (optional, default to 0)
+     * @param offset Deprecated: use pageToken (meta.next_page_token). Still accepted. (optional, default to 0)
      * @param pageToken Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor. (optional)
      * @param xFinaticEnvironment  (optional)
      * @return RequestConfig
@@ -2388,7 +2287,7 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param orderId 
      * @param limit  (optional, default to 100)
-     * @param offset  (optional, default to 0)
+     * @param offset Deprecated: use pageToken (meta.next_page_token). Still accepted. (optional, default to 0)
      * @param xFinaticEnvironment  (optional)
      * @return FDXBrokerOrderFillListEnvelope
      * @throws IllegalStateException If the request is not correctly configured
@@ -2424,7 +2323,7 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param orderId 
      * @param limit  (optional, default to 100)
-     * @param offset  (optional, default to 0)
+     * @param offset Deprecated: use pageToken (meta.next_page_token). Still accepted. (optional, default to 0)
      * @param xFinaticEnvironment  (optional)
      * @return ApiResponse<FDXBrokerOrderFillListEnvelope?>
      * @throws IllegalStateException If the request is not correctly configured
@@ -2446,7 +2345,7 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param orderId 
      * @param limit  (optional, default to 100)
-     * @param offset  (optional, default to 0)
+     * @param offset Deprecated: use pageToken (meta.next_page_token). Still accepted. (optional, default to 0)
      * @param xFinaticEnvironment  (optional)
      * @return RequestConfig
      */
@@ -2481,9 +2380,9 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      * List account-scoped orders, optionally for one sync batch.
      * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param limit  (optional, default to 100)
-     * @param offset  (optional, default to 0)
+     * @param offset Deprecated: use pageToken (meta.next_page_token). Still accepted. (optional, default to 0)
      * @param syncBatchId  (optional)
-     * @param cursor  (optional)
+     * @param cursor Deprecated sync-batch cursor, used with syncBatchId. Prefer pageToken. (optional)
      * @param pageToken Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor. (optional)
      * @param clientOrderId Return only orders with this client order id (the Idempotency-Key of the placing request). Use it to find out what happened after an ORDER_EXECUTION_INDETERMINATE answer. Searches the account&#39;s most recent orders; cannot be combined with paging or sync-batch parameters. (optional)
      * @param xFinaticEnvironment  (optional)
@@ -2520,9 +2419,9 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      * List account-scoped orders, optionally for one sync batch.
      * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param limit  (optional, default to 100)
-     * @param offset  (optional, default to 0)
+     * @param offset Deprecated: use pageToken (meta.next_page_token). Still accepted. (optional, default to 0)
      * @param syncBatchId  (optional)
-     * @param cursor  (optional)
+     * @param cursor Deprecated sync-batch cursor, used with syncBatchId. Prefer pageToken. (optional)
      * @param pageToken Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor. (optional)
      * @param clientOrderId Return only orders with this client order id (the Idempotency-Key of the placing request). Use it to find out what happened after an ORDER_EXECUTION_INDETERMINATE answer. Searches the account&#39;s most recent orders; cannot be combined with paging or sync-batch parameters. (optional)
      * @param xFinaticEnvironment  (optional)
@@ -2545,9 +2444,9 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      *
      * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param limit  (optional, default to 100)
-     * @param offset  (optional, default to 0)
+     * @param offset Deprecated: use pageToken (meta.next_page_token). Still accepted. (optional, default to 0)
      * @param syncBatchId  (optional)
-     * @param cursor  (optional)
+     * @param cursor Deprecated sync-batch cursor, used with syncBatchId. Prefer pageToken. (optional)
      * @param pageToken Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor. (optional)
      * @param clientOrderId Return only orders with this client order id (the Idempotency-Key of the placing request). Use it to find out what happened after an ORDER_EXECUTION_INDETERMINATE answer. Searches the account&#39;s most recent orders; cannot be combined with paging or sync-batch parameters. (optional)
      * @param xFinaticEnvironment  (optional)
@@ -2596,7 +2495,7 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      * List account-scoped positions.
      * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param limit  (optional, default to 100)
-     * @param offset  (optional, default to 0)
+     * @param offset Deprecated: use pageToken (meta.next_page_token). Still accepted. (optional, default to 0)
      * @param pageToken Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor. (optional)
      * @param xFinaticEnvironment  (optional)
      * @return FDXBrokerPositionListEnvelope
@@ -2632,7 +2531,7 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      * List account-scoped positions.
      * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param limit  (optional, default to 100)
-     * @param offset  (optional, default to 0)
+     * @param offset Deprecated: use pageToken (meta.next_page_token). Still accepted. (optional, default to 0)
      * @param pageToken Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor. (optional)
      * @param xFinaticEnvironment  (optional)
      * @return ApiResponse<FDXBrokerPositionListEnvelope?>
@@ -2654,7 +2553,7 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      *
      * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param limit  (optional, default to 100)
-     * @param offset  (optional, default to 0)
+     * @param offset Deprecated: use pageToken (meta.next_page_token). Still accepted. (optional, default to 0)
      * @param pageToken Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor. (optional)
      * @param xFinaticEnvironment  (optional)
      * @return RequestConfig
@@ -2693,9 +2592,9 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      * List account-scoped transactions, optionally for one sync batch.
      * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param limit  (optional, default to 100)
-     * @param offset  (optional, default to 0)
+     * @param offset Deprecated: use pageToken (meta.next_page_token). Still accepted. (optional, default to 0)
      * @param syncBatchId  (optional)
-     * @param cursor  (optional)
+     * @param cursor Deprecated sync-batch cursor, used with syncBatchId. Prefer pageToken. (optional)
      * @param pageToken Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor. (optional)
      * @param xFinaticEnvironment  (optional)
      * @return FDXV1TransactionListEnvelope
@@ -2731,9 +2630,9 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      * List account-scoped transactions, optionally for one sync batch.
      * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param limit  (optional, default to 100)
-     * @param offset  (optional, default to 0)
+     * @param offset Deprecated: use pageToken (meta.next_page_token). Still accepted. (optional, default to 0)
      * @param syncBatchId  (optional)
-     * @param cursor  (optional)
+     * @param cursor Deprecated sync-batch cursor, used with syncBatchId. Prefer pageToken. (optional)
      * @param pageToken Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor. (optional)
      * @param xFinaticEnvironment  (optional)
      * @return ApiResponse<FDXV1TransactionListEnvelope?>
@@ -2755,9 +2654,9 @@ open class AccountsApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      *
      * @param accountId Financial account ID returned by GET /api/v1/accounts; do not use companyAccountId.
      * @param limit  (optional, default to 100)
-     * @param offset  (optional, default to 0)
+     * @param offset Deprecated: use pageToken (meta.next_page_token). Still accepted. (optional, default to 0)
      * @param syncBatchId  (optional)
-     * @param cursor  (optional)
+     * @param cursor Deprecated sync-batch cursor, used with syncBatchId. Prefer pageToken. (optional)
      * @param pageToken Opaque keyset pagination token: pass the previous response&#39;s meta.next_page_token. Recommended over offset. Cannot be combined with a non-zero offset or with syncBatchId/cursor. (optional)
      * @param xFinaticEnvironment  (optional)
      * @return RequestConfig

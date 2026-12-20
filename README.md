@@ -155,7 +155,7 @@ for (order in finatic.orders(accountId)) println(order.orderId)
 val firstFill = finatic.orderFills(accountId, orderId).firstOrNull()
 ```
 
-`orders`, `positions`, `balances`, `transactions` and `accountResource` are
+`orders`, `positions`, `balances` and `transactions` are
 lazy `Sequence`s that follow `meta.next_page_token`; `orderFills` follows
 `meta.next_offset`. Pages are fetched as iteration reaches them (blocking), and
 iteration stops on a repeated token or a non-advancing offset.

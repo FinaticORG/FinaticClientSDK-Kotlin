@@ -129,8 +129,6 @@ src/main/kotlin/dev/finatic/client/models/IntegrationKind.kt
 src/main/kotlin/dev/finatic/client/models/ModifyStrategy.kt
 src/main/kotlin/dev/finatic/client/models/NotComputed.kt
 src/main/kotlin/dev/finatic/client/models/ObjectEnvelope.kt
-src/main/kotlin/dev/finatic/client/models/ObjectListEnvelope.kt
-src/main/kotlin/dev/finatic/client/models/ObjectListPayload.kt
 src/main/kotlin/dev/finatic/client/models/ObjectPayload.kt
 src/main/kotlin/dev/finatic/client/models/OpenPosition.kt
 src/main/kotlin/dev/finatic/client/models/OutOfDateAccount.kt

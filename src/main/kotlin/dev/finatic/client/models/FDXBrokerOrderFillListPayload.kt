@@ -24,7 +24,7 @@ import com.squareup.moshi.JsonClass
  * 
  *
  * @param `data` 
- * @param meta 
+ * @param meta Paging block (``meta``) of every paged account list.  ``next_page_token`` is the only forward cursor: pass it back as ``pageToken``. ``offset``, ``next_offset`` and ``cursor`` are kept for existing clients and are deprecated. Fields a route does not use are left out of the response.
  */
 
 
@@ -33,6 +33,7 @@ data class FDXBrokerOrderFillListPayload (
     @Json(name = "data")
     val `data`: kotlin.collections.List<FDXBrokerOrderFill>? = null,
 
+    /* Paging block (``meta``) of every paged account list.  ``next_page_token`` is the only forward cursor: pass it back as ``pageToken``. ``offset``, ``next_offset`` and ``cursor`` are kept for existing clients and are deprecated. Fields a route does not use are left out of the response. */
     @Json(name = "meta")
     val meta: kotlin.collections.Map<kotlin.String, kotlin.Any>? = null
 

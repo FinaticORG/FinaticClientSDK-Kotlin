@@ -22,7 +22,7 @@ import com.squareup.moshi.JsonClass
 /**
  * FDX broker order status.
  *
- * Values: CREATED,SUBMITTED,RECEIVED,NEW,PARTIALLY_FILLED,FILLED,PENDING_CANCEL,PENDING_REPLACE,CANCELLED,REPLACED,REJECTED,EXPIRED
+ * Values: CREATED,SUBMITTED,RECEIVED,NEW,PARTIALLY_FILLED,FILLED,PENDING_CANCEL,PENDING_REPLACE,CANCELLED,REPLACED,REJECTED,EXPIRED,ASSIGNED,EXERCISED,CORRECTED
  */
 
 @JsonClass(generateAdapter = false)
@@ -62,7 +62,16 @@ enum class FDXOrderStatus(val value: kotlin.String) {
     REJECTED("REJECTED"),
 
     @Json(name = "EXPIRED")
-    EXPIRED("EXPIRED");
+    EXPIRED("EXPIRED"),
+
+    @Json(name = "ASSIGNED")
+    ASSIGNED("ASSIGNED"),
+
+    @Json(name = "EXERCISED")
+    EXERCISED("EXERCISED"),
+
+    @Json(name = "CORRECTED")
+    CORRECTED("CORRECTED");
 
     /**
      * Override [toString()] to avoid using the enum variable name as the value, and instead use
