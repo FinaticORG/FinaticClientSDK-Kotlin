@@ -8,6 +8,8 @@ plugins {
 
 kotlin {
     jvmToolchain(17)
+    // Generated code (apis, models, infrastructure) is its own source root; same packages as before.
+    sourceSets.named("main") { kotlin.srcDir("src/generated/kotlin") }
     compilerOptions {
         // Java 11 bytecode: consumable by Android (AGP 8) and any JVM 11+.
         jvmTarget.set(JvmTarget.JVM_11)
