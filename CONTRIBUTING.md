@@ -19,7 +19,7 @@ examples, Gradle files) is hand-written.
 ```bash
 scripts/generate.sh      # curate spec/finaticapi-v1.json and regenerate (Docker)
 scripts/tooling.sh check_drift   # CI gate: the committed tree equals a fresh generation
-./gradlew test
+./gradlew test jacocoTestCoverageVerification   # CI gate: hand-written line coverage >= 94% (report: build/reports/jacoco/test/html)
 mock/run.sh client && ./gradlew -p examples/smoke run   # Prism mock smoke test
 ./gradlew -p examples/android-app assembleDebug        # needs an Android SDK
 ```

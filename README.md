@@ -221,6 +221,7 @@ unknown values. Order payloads (`AccountOrderCommandRequest.order`) are
 | Task | Command |
 |------|---------|
 | Test | `./gradlew test` |
+| Coverage gate | `./gradlew check` (JaCoCo on hand-written `dev/finatic/client/*.kt`, generated `apis/`, `models/`, `infrastructure/` excluded; line floor 94%, measured 95.5%) |
 | Regenerate | `scripts/generate.sh` (needs Docker) |
 | Drift check | `scripts/tooling.sh check_drift` |
 | Smoke vs mock | `mock/run.sh client && ./gradlew -p examples/smoke run` |
