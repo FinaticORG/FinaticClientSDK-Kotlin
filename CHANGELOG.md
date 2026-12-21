@@ -1,6 +1,52 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
+
+### Breaking changes
+
+- **realtime:** run the client against the shared protocol simulator; earliestSequence is nullable (SDK-F5 / SDK-CL15) (#58)
+
+### Features
+
+- **spec:** regenerate from FinaticAPI 4c04e6b51d19 (#73)
+- **spec:** regenerate from FinaticAPI 236160a5eae0 (#65)
+- **spec:** regenerate from FinaticAPI 18aca0457a39
+- **spec:** regenerate from FinaticAPI 8c5baeb53037
+- **spec:** regenerate from FinaticAPI a48f378d79fa (#49)
+- **spec:** regenerate from FinaticAPI 60f1d6f0f2dc (#47)
+- **spec:** regenerate from FinaticAPI 8924fc98946d (#41)
+- **spec:** regenerate from FinaticAPI 331e51abaa99 (#40)
+- **spec:** regenerate from FinaticAPI ab8847b886e3 (#39)
+
+### Fixes
+
+- **realtime:** send ticket as first auth message, not in URL (OUT-20) (#57)
+- exact decimals on untyped paths, x-request-id, session id scoping, Event Contract intent (COV15-04/31/23) (#63)
+- realtime numbers keep every digit; orders send the wire assetType (COV15-04/23) (#62)
+- safe realtime listeners; stalled pagination throws; redact secrets (COV15-10/14/15/16/20/22/31) (#61)
+
+### Other changes
+
+- Sync main into develop before release (12-21) (#74)
+- generated Kotlin code in its own source root src/generated/kotlin (same packages) (#72)
+- re-pin shared .github workflows to main d0e7a15 (#71)
+- AccountGrantsApi request/response behavior tests (#70)
+- enforce JaCoCo line coverage gate on hand-written code (94%) (#69)
+- move workflow regression test out of the product-test namespace (#68)
+- **conformance:** shared pagination vectors (SDK-CL8) (#67)
+- architecture overview, how we work, docs checklist (#66)
+- **spec:** regenerate from FinaticAPI develop 0f8fff94; tooling c06ebda (COV15-03) (#60)
+- **ci:** re-pin sdk-tooling to .github 6ba4153 (realtime conformance, gitleaks test-data allowlist) (#59)
+- check the conformance vector copy in CI (conformance_dir) (#56)
+- **conformance:** shared cross-SDK vectors + fixes (error category/retryable, asset_types alias, field cascade) (#55)
+- **tooling:** shared sdk-tooling, thin workflows, one release system (#54)
+- the API contract is the one owner of this SDK's surface (#53)
+- **spec:** fail curation if a broker-credential route or model survives
+- **spec:** name analytics and holdings operations (#48)
+- **spec-sync:** regenerate only when the FinaticAPI spec hash changed (#44)
+- spec-sync starts CI, auto-merges and closes superseded regen PRs
+
+### Notes
 
 - **Structure (non-breaking, no major bump):** the generated code (`apis`, `models`, `infrastructure`) moved from `src/main/kotlin` to its own source root `src/generated/kotlin` (generator `sourceFolder`, plus `kotlin.srcDir` in `build.gradle.kts`). Package names, class names and the published artifact contents are unchanged, so `import dev.finatic.client.models.X` and every API call keep working; only the repository path differs. The one hand-written file in a generated package, `infrastructure/Serializer.kt`, stays in `src/main/kotlin`.
 
