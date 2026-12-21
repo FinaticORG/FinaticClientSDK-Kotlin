@@ -74,7 +74,7 @@ data class FDXBrokerPosition (
 
     /* Current position quantity (can be negative for short) */
     @Json(name = "quantity")
-    val quantity: kotlin.String,
+    val quantity: java.math.BigDecimal,
 
     /* Symbol or instrument */
     @Json(name = "securityId")
@@ -85,22 +85,22 @@ data class FDXBrokerPosition (
     val securityIdType: kotlin.String,
 
     @Json(name = "averageBuyPrice")
-    val averageBuyPrice: kotlin.String? = null,
+    val averageBuyPrice: java.math.BigDecimal? = null,
 
     @Json(name = "averageSellPrice")
-    val averageSellPrice: kotlin.String? = null,
+    val averageSellPrice: java.math.BigDecimal? = null,
 
     @Json(name = "brokerPositionId")
     val brokerPositionId: kotlin.String? = null,
 
     @Json(name = "costBasis")
-    val costBasis: kotlin.String? = null,
+    val costBasis: java.math.BigDecimal? = null,
 
     @Json(name = "costBasisWithCommission")
-    val costBasisWithCommission: kotlin.String? = null,
+    val costBasisWithCommission: java.math.BigDecimal? = null,
 
     @Json(name = "currentPrice")
-    val currentPrice: kotlin.String? = null,
+    val currentPrice: java.math.BigDecimal? = null,
 
     /* Position UUID in Finatic database */
     @Json(name = "id")
@@ -116,7 +116,7 @@ data class FDXBrokerPosition (
     val internalAccountId: kotlin.String? = null,
 
     @Json(name = "marketValue")
-    val marketValue: kotlin.String? = null,
+    val marketValue: java.math.BigDecimal? = null,
 
     @Json(name = "metadata")
     val metadata: kotlin.collections.Map<kotlin.String, kotlin.Any>? = null,
@@ -137,13 +137,13 @@ data class FDXBrokerPosition (
     val priceSource: kotlin.String? = null,
 
     @Json(name = "realizedProfitLoss")
-    val realizedProfitLoss: kotlin.String? = null,
+    val realizedProfitLoss: java.math.BigDecimal? = null,
 
     @Json(name = "realizedProfitLossPercent")
-    val realizedProfitLossPercent: kotlin.String? = null,
+    val realizedProfitLossPercent: java.math.BigDecimal? = null,
 
     @Json(name = "realizedProfitLossWithCommission")
-    val realizedProfitLossWithCommission: kotlin.String? = null,
+    val realizedProfitLossWithCommission: java.math.BigDecimal? = null,
 
     @Json(name = "side")
     val side: kotlin.String? = null,
@@ -155,13 +155,13 @@ data class FDXBrokerPosition (
     val status: kotlin.String? = null,
 
     @Json(name = "units")
-    val units: kotlin.String? = null,
+    val units: java.math.BigDecimal? = null,
 
     @Json(name = "unrealizedProfitLoss")
-    val unrealizedProfitLoss: kotlin.String? = null,
+    val unrealizedProfitLoss: java.math.BigDecimal? = null,
 
     @Json(name = "unrealizedProfitLossPercent")
-    val unrealizedProfitLossPercent: kotlin.String? = null
+    val unrealizedProfitLossPercent: java.math.BigDecimal? = null
 
 ) {
 

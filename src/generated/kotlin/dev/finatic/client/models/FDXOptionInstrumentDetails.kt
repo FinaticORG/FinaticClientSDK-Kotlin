@@ -43,7 +43,7 @@ data class FDXOptionInstrumentDetails (
     val optionType: FDXOptionInstrumentDetails.OptionType,
 
     @Json(name = "strikePrice")
-    val strikePrice: kotlin.String,
+    val strikePrice: java.math.BigDecimal,
 
     @Json(name = "underlyingFinaticInstrumentId")
     val underlyingFinaticInstrumentId: kotlin.String,

@@ -66,11 +66,11 @@ data class FDXBrokerOrderFill (
 
     /* Execution price */
     @Json(name = "price")
-    val price: kotlin.String,
+    val price: java.math.BigDecimal,
 
     /* Filled quantity */
     @Json(name = "quantity")
-    val quantity: kotlin.String,
+    val quantity: java.math.BigDecimal,
 
     /* Security identifier */
     @Json(name = "securityId")
@@ -85,10 +85,10 @@ data class FDXBrokerOrderFill (
     val side: kotlin.String,
 
     @Json(name = "commission")
-    val commission: kotlin.String? = null,
+    val commission: java.math.BigDecimal? = null,
 
     @Json(name = "contractMultiplier")
-    val contractMultiplier: kotlin.String? = null,
+    val contractMultiplier: java.math.BigDecimal? = null,
 
     @Json(name = "executionId")
     val executionId: kotlin.String? = null,
@@ -106,10 +106,10 @@ data class FDXBrokerOrderFill (
     val quoteCurrency: kotlin.String? = null,
 
     @Json(name = "tickSize")
-    val tickSize: kotlin.String? = null,
+    val tickSize: java.math.BigDecimal? = null,
 
     @Json(name = "tickValue")
-    val tickValue: kotlin.String? = null,
+    val tickValue: java.math.BigDecimal? = null,
 
     @Json(name = "tradeId")
     val tradeId: kotlin.String? = null,
