@@ -35,6 +35,11 @@ strings because the generator cannot decode them otherwise, and
 `AccountOrderPayload` becomes a free-form map because the generator drops
 `additionalProperties` (which would lose every provider order field).
 
+## Where tests live
+
+Product tests: `src/test/kotlin/` (plus `src/test/resources/conformance/`). The offline regression test for the dependency workflow is not a product test; it lives in
+`.github/tests/workflows/` (`python3 -m unittest discover -s .github/tests/workflows -p 'test_*.py' -v`).
+
 ## Spec updates
 
 `.github/workflows/spec-sync.yml` pins the newest FinaticAPI artifact,
