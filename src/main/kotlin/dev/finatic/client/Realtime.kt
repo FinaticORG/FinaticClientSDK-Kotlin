@@ -254,28 +254,16 @@ class RealtimeClient @JvmOverloads constructor(
     }
 
     private fun openSocket(ticket: RealtimeTicket, gen: Int) {
-        val base = ticket.url
-        val url = base + (if (base.contains('?')) "&" else "?") + "ticket=" + percentEncode(ticket.ticket)
+        // The ticket goes in the first message, never in the URL (proxy and access logs).
         try {
-            socket = socketFactory.open(url, object : RealtimeSocketListener {
+            socket = socketFactory.open(ticket.url, object : RealtimeSocketListener {
                 override fun onMessage(text: String) = scheduler.post { if (gen == generation) handleMessage(text) }
                 override fun onClose(code: Int) = scheduler.post { if (gen == generation) { socket = null; handleClose(code) } }
             })
+            send(mapOf("type" to "auth", "ticket" to ticket.ticket))
         } catch (e: Exception) {
             fail(RealtimeError(e.message ?: "WebSocket open failed", cause = e))
         }
-    }
-
-    /** Everything outside the unreserved set is escaped (`encodeURIComponent`-like, UTF-8): never a raw `+`, `&`, `#`, `?`, `=` or space. */
-    private fun percentEncode(value: String): String {
-        val out = StringBuilder()
-        for (b in value.toByteArray(Charsets.UTF_8)) {
-            val c = b.toInt() and 0xFF
-            val ch = c.toChar()
-            if (ch in 'A'..'Z' || ch in 'a'..'z' || ch in '0'..'9' || ch == '-' || ch == '.' || ch == '_' || ch == '~') out.append(ch)
-            else out.append('%').append("0123456789ABCDEF"[c shr 4]).append("0123456789ABCDEF"[c and 15])
-        }
-        return out.toString()
     }
 
     private fun handleTicketFailure(e: Throwable) {

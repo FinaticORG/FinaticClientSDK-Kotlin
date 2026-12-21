@@ -67,7 +67,8 @@ private class ConfScheduler : RealtimeScheduler {
 
 private class ConfSocket(val url: String, val listener: RealtimeSocketListener) : RealtimeSocket {
     val sent = mutableListOf<String>()
-    override fun send(text: String) { sent += text }
+    val auth = mutableListOf<String>()
+    override fun send(text: String) { if (text.contains("\"type\":\"auth\"")) auth += text else sent += text }
     override fun close(code: Int) {}
     fun recv(frame: Any?) = listener.onMessage(toJson(frame))
 }
@@ -226,7 +227,9 @@ class ConformanceTest {
         assertEquals(c["dedupe_capacity"].int(), RealtimeClient.DEDUPE_CAPACITY)
         val h = Harness()
         h.client.subscribe { }
-        assertTrue(h.sockets[0].url.contains("?${c["ticket_query_parameter"]}=tk1"))
+        // The ticket now travels in the first auth message; the vector parameter stays for the deprecated legacy path.
+        assertTrue(!h.sockets[0].url.contains("${c["ticket_query_parameter"]}="))
+        assertTrue(h.sockets[0].auth[0].contains("\"ticket\":\"tk1\""))
         // every fatal status fails at once; any other status in the table backs off
         for (s in realtime["fatal_ticket_statuses"].list()) {
             val f = Harness(s.int()); f.client.subscribe { }
