@@ -4,7 +4,7 @@ plugins {
 }
 
 dependencies {
-    implementation("dev.finatic:finatic-client:0.4.1")
+    implementation("dev.finatic:finatic-client:0.5.0")
 }
 
 kotlin { jvmToolchain(17) }
