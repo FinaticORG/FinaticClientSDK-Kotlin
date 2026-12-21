@@ -12,7 +12,7 @@ release changelog is written from them.
 
 ## Generated vs hand-written code
 
-Files listed in `.openapi-generator/FILES` are generated; never edit them by
+Files listed in `.openapi-generator/FILES` (everything under `src/generated/kotlin/`) are generated; never edit them by
 hand. Everything else (`src/main/kotlin/dev/finatic/client/*.kt`, tests,
 examples, Gradle files) is hand-written.
 

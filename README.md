@@ -205,7 +205,7 @@ User-Agent is the same value; pass your own stable `userAgent` if you prefer.
 | Path | Role |
 |------|------|
 | `src/main/kotlin/dev/finatic/client/*.kt` | Hand-written client, retries, pagination, Connect URL, errors |
-| `src/main/kotlin/dev/finatic/client/{apis,models,infrastructure}` | Generated from the FinaticAPI OpenAPI contract (openapi-generator 7.18.0, kotlin jvm-okhttp4 + moshi) |
+| `src/generated/kotlin/dev/finatic/client/{apis,models,infrastructure}` | Generated from the FinaticAPI OpenAPI contract (openapi-generator 7.18.0, kotlin jvm-okhttp4 + moshi) |
 | `spec/` | Pinned FinaticAPI artifact (+ sha256 provenance) and the curated client spec |
 | `scripts/` | `generate.sh`, `tooling.sh` (shared sdk-tooling: curate, drift, pull, version, changelog) |
 
