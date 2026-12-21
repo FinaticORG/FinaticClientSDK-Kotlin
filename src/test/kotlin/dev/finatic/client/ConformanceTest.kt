@@ -214,6 +214,59 @@ class ConformanceTest {
         assertTrue(keys.all { pattern.matches(it) })
     })
 
+    // pagination
+
+    private val pagination = load("pagination.json")
+
+    // Each case drives the generic Pages helper with scripted pages. A walk that ends on a page with
+    // has_more true and no usable cursor (missing, empty or repeated token; missing or non-advancing
+    // offset) is, per the vector, a stop. Kotlin throws PAGINATION_STALLED there instead (COV15-16: a
+    // truncated listing must never look complete); rows and cursors still match the vector exactly.
+    @TestFactory fun pagination(): List<DynamicTest> = pagination["cases"].list().map { c ->
+        c.map().let { case ->
+            dynamicTest(case["name"] as String) {
+                val offsetMode = case["mode"] == "offset"
+                val pages = case["pages"].list().map { it.map() }
+                val expect = case["expect"].map()
+                val cursors = mutableListOf<Any?>()
+                var fetched = 0
+                fun fetch(cursor: Any?): Pages.Page<Any?> {
+                    cursors += cursor
+                    assertTrue(fetched < pages.size, "the walk fetched past the scripted pages")
+                    val page = pages[fetched++]
+                    @Suppress("UNCHECKED_CAST")
+                    return Pages.page(
+                        page["error"] as Map<String, Any?>?, "trace_1",
+                        page["rows"] as List<Any?>?, page["meta"] as Map<String, Any?>?,
+                    )
+                }
+                val rows = mutableListOf<Any?>()
+                var failure: FinaticApiException? = null
+                try {
+                    val seq = if (offsetMode) {
+                        Pages.byOffset { offset -> fetch(if (offset == 0) null else offset) }
+                    } else {
+                        Pages.byToken { token -> fetch(token) }
+                    }
+                    for (row in seq) rows += row
+                } catch (e: FinaticApiException) {
+                    failure = e
+                }
+                assertEquals(expect["rows"].list(), rows)
+                assertEquals(
+                    expect["fetch_cursors"].list().map { if (it is Number) it.toInt() else it },
+                    cursors,
+                )
+                val lastMeta = pages[fetched - 1]["meta"]?.map()
+                when {
+                    expect["error_code"] != null -> assertEquals(expect["error_code"], failure?.code)
+                    lastMeta?.get("has_more") == true -> assertEquals(Pages.PAGINATION_STALLED, failure?.code)
+                    else -> assertNull(failure)
+                }
+            }
+        }
+    }
+
     // realtime
 
     private val realtime = load("realtime.json")
