@@ -28,8 +28,8 @@ class OrderTest {
         ).fromJson(raw)!!
 
     private val order = mapOf(
-        "symbol" to "AAPL", "side" to "buy", "orderType" to "limit", "type" to "LIMIT",
-        "quantity" to "1.5", "limitPrice" to 187.25,
+        "symbol" to "AAPL", "action" to "buy", "orderType" to "limit",
+        "orderQty" to "1.5", "price" to 187.25, "stopPrice" to "180",
         "tastytradeExtendedHours" to true, "providerLegs" to listOf(mapOf("leg" to 1)),
     )
 
@@ -45,22 +45,35 @@ class OrderTest {
         val sent = body(req.body!!.utf8())
         @Suppress("UNCHECKED_CAST") val o = sent["order"] as Map<String, Any?>
         assertEquals("tastytrade", sent["broker"])
-        assertEquals("AAPL", o["symbol"]); assertEquals("buy", o["side"])
-        assertEquals("limit", o["orderType"]); assertEquals("LIMIT", o["type"])
-        assertEquals("1.5", o["quantity"]); assertEquals(187.25, o["limitPrice"])
+        assertEquals("AAPL", o["symbol"]); assertEquals("buy", o["action"])
+        assertEquals("limit", o["orderType"]); assertEquals("180", o["stopPrice"])
+        assertEquals("1.5", o["orderQty"]); assertEquals(java.math.BigDecimal("187.25"), o["price"], "read back exactly, not as a Double")
+        assertTrue("quantity" !in o && "limitPrice" !in o && "side" !in o)
         assertEquals(true, o["tastytradeExtendedHours"], "unknown provider field preserved")
-        assertEquals(listOf(mapOf("leg" to 1.0)), o["providerLegs"])
+        assertEquals(listOf(mapOf("leg" to 1L)), o["providerLegs"])
+    }
+
+    @Test fun uppercaseAssetTypeFromAReadModelIsSentAsTheWireValue() {
+        for ((given, wire) in listOf("EQUITY" to "equity", "OPTION" to "equity_option", "Crypto" to "crypto", "weird" to "weird")) {
+            server.enqueue(json(result))
+            val client = FinaticClient(server.baseUrl()).apply { setSession("sess_1") }
+            val input = mapOf("symbol" to "AAPL", "assetType" to given)
+            client.placeOrder(ACCT, input, idempotencyKey = "idem-a")
+            @Suppress("UNCHECKED_CAST") val o = body(server.takeRequest().body!!.utf8())["order"] as Map<String, Any?>
+            assertEquals(wire, o["assetType"], given)
+            assertEquals(given, input["assetType"], "the caller's map is not mutated")
+        }
     }
 
     @Test fun modifyOrderSendsPatchWithFields() {
         server.enqueue(json(result.replace("\"PLACE\"", "\"MODIFY\"")))
         val client = FinaticClient(server.baseUrl()).apply { setSession("sess_1") }
-        client.modifyOrder(ACCT, "ord_1", mapOf("quantity" to "2", "providerTag" to "x"), idempotencyKey = "idem-2")
+        client.modifyOrder(ACCT, "ord_1", mapOf("orderQty" to "2", "price" to "187.50", "providerTag" to "x"), idempotencyKey = "idem-2")
         val req = server.takeRequest()
         assertEquals("PATCH", req.method)
         assertEquals("/api/v1/accounts/$ACCT/orders/ord_1", req.url.encodedPath)
         @Suppress("UNCHECKED_CAST") val o = body(req.body!!.utf8())["order"] as Map<String, Any?>
-        assertEquals(mapOf("quantity" to "2", "providerTag" to "x"), o)
+        assertEquals(mapOf("orderQty" to "2", "price" to "187.50", "providerTag" to "x"), o)
     }
 
     @Test fun generatedPlaceOrderKeepsFreeFormFields() {

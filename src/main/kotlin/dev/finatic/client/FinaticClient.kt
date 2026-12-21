@@ -17,6 +17,8 @@ import dev.finatic.client.models.FDXBrokerOrderCommandResult
 import dev.finatic.client.models.FinaticEnvironment
 import dev.finatic.client.models.SessionStartRequest
 import dev.finatic.client.models.SessionStatus
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import java.io.IOException
 import java.time.Duration
@@ -35,7 +37,13 @@ data class FinaticSession(
     val authenticated: Boolean,
     val providedUserIdRejected: Boolean,
     val portalConnectionManagementPending: Boolean,
-)
+) {
+    /** The session id is a bearer credential: never print it. */
+    override fun toString(): String =
+        "FinaticSession(sessionId=[redacted], companyId=$companyId, userId=$userId, status=$status, " +
+            "authenticated=$authenticated, providedUserIdRejected=$providedUserIdRejected, " +
+            "portalConnectionManagementPending=$portalConnectionManagementPending)"
+}
 
 /**
  * Finatic mobile client. Session-based: your backend mints a one-time token with its
@@ -68,6 +76,8 @@ class FinaticClient @JvmOverloads constructor(
      */
     val environment: Environment? = environment
 
+    private val apiBase: HttpUrl? = this.baseUrl.toHttpUrlOrNull()
+
     @Volatile
     var sessionId: String? = null
         private set
@@ -90,7 +100,14 @@ class FinaticClient @JvmOverloads constructor(
             val builder = original.newBuilder()
                 .header(FinaticSdk.HEADER_NAME, FinaticSdk.HEADER_VALUE)
                 .header("User-Agent", userAgent)
-            sessionId?.let { builder.header("x-session-id", it) }
+            // The session id is a bearer credential: only the API host gets it. A realtime ticket URL or any
+            // redirect may point elsewhere.
+            if (sameOrigin(original.url, apiBase)) {
+                sessionId?.let { builder.header("x-session-id", it) }
+            }
+            if (original.header("x-request-id") == null) {
+                builder.header("x-request-id", java.util.UUID.randomUUID().toString())
+            }
             val env = this.environment
             if (env != null && original.header("X-Finatic-Environment") == null) {
                 builder.header("X-Finatic-Environment", env.wire)
@@ -128,7 +145,7 @@ class FinaticClient @JvmOverloads constructor(
             )
         }
         envelope.error?.let { throw envelopeException(it, envelope.traceId) }
-        val data = envelope.success?.`data` ?: throw FinaticApiException(0, null, "start session returned no data", envelope.traceId, emptyMap())
+        val data = envelope.success?.`data` ?: throw FinaticApiException(0, "INTERNAL", "start session returned no data", envelope.traceId, emptyMap(), category = "INTERNAL")
         val authenticated = data.status == SessionStatus.ACTIVE && !data.userId.isNullOrEmpty()
         val result = FinaticSession(
             sessionId = data.sessionId,
@@ -170,7 +187,7 @@ class FinaticClient @JvmOverloads constructor(
         val envelope = finaticCall { session.getPortalUrl(id, sessionEnvironment()) }
         envelope.error?.let { throw envelopeException(it, envelope.traceId) }
         val url = envelope.success?.`data`?.portalUrl
-            ?: throw FinaticApiException(0, null, "Invalid portal URL response: missing portal_url", envelope.traceId, emptyMap())
+            ?: throw FinaticApiException(0, "INTERNAL", "Invalid portal URL response: missing portal_url", envelope.traceId, emptyMap(), category = "INTERNAL")
         return PortalUrls.build(url, options)
     }
 
@@ -180,7 +197,7 @@ class FinaticClient @JvmOverloads constructor(
         val envelope = finaticCall { session.getSessionUser(id, sessionEnvironment()) }
         envelope.error?.let { throw envelopeException(it, envelope.traceId) }
         val user = envelope.success?.`data`?.userId
-            ?: throw FinaticApiException(0, null, "session has no user yet", envelope.traceId, emptyMap())
+            ?: throw FinaticApiException(0, "INTERNAL", "session has no user yet", envelope.traceId, emptyMap(), category = "INTERNAL")
         userId = user
         return user
     }
@@ -194,18 +211,18 @@ class FinaticClient @JvmOverloads constructor(
     @JvmOverloads
     fun placeOrder(accountId: String, order: Map<String, Any>, idempotencyKey: String, broker: String? = null): FDXBrokerOrderCommandResult {
         require(idempotencyKey.isNotBlank()) { "idempotencyKey is required" }
-        val e = finaticCall { accounts.placeOrder(uuid(accountId), idempotencyKey, AccountOrderCommandRequest(order = order, broker = broker)) }
+        val e = finaticCall { accounts.placeOrder(uuid(accountId), idempotencyKey, AccountOrderCommandRequest(order = prepareEventContractOrder(normalizeOrderAssetType(order)), broker = broker)) }
         e.error?.let { throw envelopeException(it, e.traceId) }
-        return e.success?.`data` ?: throw FinaticApiException(0, null, "place order returned no data", e.traceId, emptyMap())
+        return e.success?.`data` ?: throw FinaticApiException(0, "INTERNAL", "place order returned no data", e.traceId, emptyMap(), category = "INTERNAL")
     }
 
     /** Modify an order (cancel-replace where the broker has no native modify). Same payload rules as [placeOrder]. */
     @JvmOverloads
     fun modifyOrder(accountId: String, orderId: String, order: Map<String, Any>, idempotencyKey: String, broker: String? = null): FDXBrokerOrderCommandResult {
         require(idempotencyKey.isNotBlank()) { "idempotencyKey is required" }
-        val e = finaticCall { accounts.modifyOrder(uuid(accountId), orderId, idempotencyKey, AccountOrderCommandRequest(order = order, broker = broker)) }
+        val e = finaticCall { accounts.modifyOrder(uuid(accountId), orderId, idempotencyKey, AccountOrderCommandRequest(order = prepareEventContractOrder(normalizeOrderAssetType(order)), broker = broker)) }
         e.error?.let { throw envelopeException(it, e.traceId) }
-        return e.success?.`data` ?: throw FinaticApiException(0, null, "modify order returned no data", e.traceId, emptyMap())
+        return e.success?.`data` ?: throw FinaticApiException(0, "INTERNAL", "modify order returned no data", e.traceId, emptyMap(), category = "INTERNAL")
     }
 
     /** Cancel an order. [idempotencyKey] is required and makes the call safe to retry. */
@@ -214,7 +231,7 @@ class FinaticClient @JvmOverloads constructor(
         require(idempotencyKey.isNotBlank()) { "idempotencyKey is required" }
         val e = finaticCall { accounts.cancelOrder(uuid(accountId), orderId, idempotencyKey, broker = broker) }
         e.error?.let { throw envelopeException(it, e.traceId) }
-        return e.success?.`data` ?: throw FinaticApiException(0, null, "cancel order returned no data", e.traceId, emptyMap())
+        return e.success?.`data` ?: throw FinaticApiException(0, "INTERNAL", "cancel order returned no data", e.traceId, emptyMap(), category = "INTERNAL")
     }
 
     private var realtimeClient: RealtimeClient? = null
@@ -230,7 +247,7 @@ class FinaticClient @JvmOverloads constructor(
             getTicket = {
                 val e = finaticCall { realtimeApi.createRealtimeTicket() }
                 e.error?.let { throw envelopeException(it, e.traceId) }
-                val t = e.success?.`data` ?: throw FinaticApiException(0, null, "realtime ticket returned no data", e.traceId, emptyMap())
+                val t = e.success?.`data` ?: throw FinaticApiException(0, "INTERNAL", "realtime ticket returned no data", e.traceId, emptyMap(), category = "INTERNAL")
                 RealtimeTicket(t.ticket, t.url, t.expiresAt)
             },
             socketFactory = OkHttpRealtimeSocketFactory(http),
@@ -267,13 +284,6 @@ class FinaticClient @JvmOverloads constructor(
         Pages.page(e.error, e.traceId, e.success?.`data`, e.success?.meta)
     }
 
-    /** Every row of an account resource (`GET /api/v1/accounts/{accountId}/{resource}`). */
-    @JvmOverloads
-    fun accountResource(accountId: String, resource: String, limit: Int? = null) = Pages.byToken { token ->
-        val e = finaticCall { accounts.getAccountResource(uuid(accountId), resource, limit = limit, offset = null, pageToken = token) }
-        Pages.page(e.error, e.traceId, e.success?.`data`, e.success?.meta)
-    }
-
     /** Every fill of an order, following `meta.next_offset` (limit <= 1000). */
     @JvmOverloads
     fun orderFills(accountId: String, orderId: String, limit: Int? = null) = Pages.byOffset { offset ->
@@ -288,6 +298,10 @@ class FinaticClient @JvmOverloads constructor(
     }
 }
 
+/** Same scheme family (http/https, ws/wss normalise to http/https in OkHttp), host and port as the API base. */
+internal fun sameOrigin(url: HttpUrl, base: HttpUrl?): Boolean =
+    base != null && url.scheme == base.scheme && url.host.equals(base.host, ignoreCase = true) && url.port == base.port
+
 private val errorMapType = Types.newParameterizedType(Map::class.java, String::class.java, Any::class.java)
 
 internal fun envelopeException(
@@ -297,17 +311,35 @@ internal fun envelopeException(
     cause: Throwable? = null,
     body: Map<String, Any?>? = null,
     retryAfter: Duration? = null,
-) = FinaticApiException(
-    statusCode = statusCode,
-    code = error["code"] as? String,
-    apiMessage = (error["message"] as? String) ?: "request failed",
-    traceId = traceId,
-    details = error,
-    cause = cause,
-    field = extractErrorField(error, body),
-    category = error["type"] as? String,
-    retryAfter = retryAfter,
-)
+): FinaticApiException {
+    // An error envelope inside an HTTP 2xx: the envelope's own status is the real one.
+    val status = if (statusCode != 0) statusCode else envelopeStatus(error["status"])
+    val category = normalizeErrorCategory(error, status)
+    return FinaticApiException(
+        statusCode = status,
+        code = (error["code"] as? String)?.takeIf { it.isNotEmpty() } ?: category,
+        apiMessage = (error["message"] as? String) ?: "request failed",
+        traceId = traceId ?: (error["trace_id"] as? String)?.takeIf { it.isNotEmpty() },
+        details = error,
+        cause = cause,
+        field = extractErrorField(error, body),
+        category = category,
+        retryAfter = retryAfter,
+    )
+}
+
+private fun envelopeStatus(value: Any?): Int = when (value) {
+    is Number -> value.toInt()
+    is String -> value.trim().toIntOrNull() ?: 0
+    else -> 0
+}
+
+/** FastAPI's `detail`: a string, or a list of `{loc, msg}` whose first `msg` is the useful text. */
+private fun detailMessage(parsed: Map<String, Any?>?): String? = when (val d = parsed?.get("detail")) {
+    is String -> d.ifBlank { null }
+    is List<*> -> ((d.firstOrNull() as? Map<*, *>)?.get("msg") as? String)?.ifBlank { null }
+    else -> null
+}
 
 /**
  * Runs a generated call, turning generated HTTP exceptions and network failures into
@@ -321,11 +353,11 @@ fun <T> finaticCall(block: () -> T): T {
     } catch (e: ServerException) {
         throw httpException(e.statusCode, (e.response as? ServerError<*>)?.body as? String, (e.response as? ServerError<*>)?.headers, e)
     } catch (e: IOException) {
-        throw FinaticApiException(0, "network_error", e.message ?: "network error", null, emptyMap(), e)
+        throw FinaticApiException(0, "network_error", e.message ?: "network error", null, emptyMap(), e, category = "INTERNAL")
     }
 }
 
-private fun httpException(status: Int, body: String?, headers: Map<String, List<String>>?, cause: Throwable): FinaticApiException {
+internal fun httpException(status: Int, body: String?, headers: Map<String, List<String>>?, cause: Throwable): FinaticApiException {
     val parsed: Map<String, Any?>? = try {
         body?.let { Serializer.moshi.adapter<Map<String, Any?>>(errorMapType).fromJson(it) }
     } catch (_: Exception) {
@@ -333,20 +365,78 @@ private fun httpException(status: Int, body: String?, headers: Map<String, List<
     }
     @Suppress("UNCHECKED_CAST")
     val error = parsed?.get("error") as? Map<String, Any?>
-    val traceId = parsed?.get("trace_id") as? String
-    val retryAfter = headers?.entries?.firstOrNull { it.key.equals("Retry-After", ignoreCase = true) }
-        ?.value?.firstOrNull()
+    fun header(name: String) = headers?.entries?.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value?.firstOrNull()
+    val traceId = (parsed?.get("trace_id") as? String)?.takeIf { it.isNotEmpty() }
+        ?: (error?.get("trace_id") as? String)?.takeIf { it.isNotEmpty() }
+        ?: header("X-Trace-Id")?.takeIf { it.isNotBlank() }
+        ?: header("X-Request-Id")?.takeIf { it.isNotBlank() }
+    val retryAfter = header("Retry-After")
         ?.let { FinaticRetry.parseRetryAfter(it) }
         ?.let { Duration.ofMillis(it) }
     return if (error != null) {
         envelopeException(error, traceId, status, cause, parsed, retryAfter)
     } else {
+        val message = (parsed?.get("message") as? String)?.ifBlank { null }
+            ?: detailMessage(parsed)
+            ?: body?.take(500)?.ifBlank { null } ?: "HTTP $status"
+        val category = normalizeErrorCategory(mapOf("message" to message), status)
         FinaticApiException(
-            status, null, body?.take(500)?.ifBlank { null } ?: "HTTP $status", traceId, mapOf("body" to body), cause,
-            field = extractErrorField(null, parsed), retryAfter = retryAfter,
+            status, category, message, traceId, mapOf("body" to body), cause,
+            field = extractErrorField(null, parsed), category = category, retryAfter = retryAfter,
         )
     }
 }
 
 /** A fresh Idempotency-Key for an order call. Store it with the order intent so a retry reuses it. */
 fun newIdempotencyKey(): String = java.util.UUID.randomUUID().toString()
+
+/** The canonical lowercase asset types the order API accepts (the wire contract). */
+internal val ORDER_ASSET_TYPES = setOf("equity", "equity_option", "crypto", "future", "future_option", "forex", "bond", "cfd", "event_contract")
+
+/** Thrown before any request is sent when an Event Contract order lacks required intent. */
+class EventContractOrderValidationException(message: String) : IllegalArgumentException(message)
+
+/**
+ * Event Contract orders (`assetType` `event_contract`, any case or surrounding spaces) need `positionEffect` /
+ * `position_effect` of `open` or `close` (any case); it is sent lowercase and the asset type canonical, and
+ * anything else fails locally before a request is made. Other asset types pass through unchanged; the API stays
+ * the authority for entitlement, closing-only state and provider enablement. Same rule as the Node SDK
+ * (`prepareEventContractOrderBody`). Never mutates the caller's map.
+ */
+internal fun prepareEventContractOrder(order: Map<String, Any>): Map<String, Any> {
+    val assetKey = if ("assetType" in order) "assetType" else "asset_type"
+    if ((order[assetKey] as? String)?.trim()?.lowercase() != EVENT_CONTRACT_ASSET_TYPE) return order
+    val effectKey = if ("positionEffect" in order) "positionEffect" else "position_effect"
+    val effect = (order[effectKey] as? String)?.trim()?.lowercase().orEmpty()
+    if (effect != "open" && effect != "close") {
+        throw EventContractOrderValidationException(
+            "Event Contract orders require positionEffect \"open\" or \"close\"; no request was sent."
+        )
+    }
+    return order.toMutableMap().also { it[assetKey] = EVENT_CONTRACT_ASSET_TYPE; it[effectKey] = effect }
+}
+
+private const val EVENT_CONTRACT_ASSET_TYPE = "event_contract"
+
+/** Deprecated uppercase public names (`FDXAssetType` values) and their wire values; `OPTION` is `equity_option`. */
+private val ORDER_ASSET_TYPE_ALIASES = mapOf("OPTION" to "equity_option")
+
+/** The wire value for a known asset type (canonical or an uppercase read-model name), else null. */
+internal fun toOrderAssetTypeWire(value: Any?): String? {
+    val text = (value as? String)?.trim() ?: return null
+    ORDER_ASSET_TYPE_ALIASES[text.uppercase()]?.let { return it }
+    return text.lowercase().takeIf { it in ORDER_ASSET_TYPES }
+}
+
+/**
+ * Rewrites a known `assetType` / `asset_type` (for example `EQUITY` copied from a read model) to the lowercase
+ * wire value. Unknown values pass through unchanged: the API stays the authority. Never mutates the caller's map.
+ */
+internal fun normalizeOrderAssetType(order: Map<String, Any>): Map<String, Any> {
+    var out: MutableMap<String, Any>? = null
+    for (key in listOf("assetType", "asset_type")) {
+        val wire = toOrderAssetTypeWire(order[key]) ?: continue
+        if (wire != order[key]) { out = (out ?: order.toMutableMap()).also { it[key] = wire } }
+    }
+    return out ?: order
+}

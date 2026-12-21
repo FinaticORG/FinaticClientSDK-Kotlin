@@ -115,7 +115,8 @@ val result = finatic.placeOrder(
     ),
     idempotencyKey = orderKey, // store it with the order intent: newIdempotencyKey()
 )
-finatic.modifyOrder(accountId, result.order.orderId, mapOf("quantity" to "2"), idempotencyKey = newIdempotencyKey())
+// Modify sends only what changes, with the same wire names: orderQty, action, price, stopPrice, timeInForce.
+finatic.modifyOrder(accountId, result.order.orderId, mapOf("orderQty" to 2, "price" to "187.50"), idempotencyKey = newIdempotencyKey())
 finatic.cancelOrder(accountId, result.order.orderId, idempotencyKey = newIdempotencyKey())
 ```
 
@@ -155,7 +156,7 @@ for (order in finatic.orders(accountId)) println(order.orderId)
 val firstFill = finatic.orderFills(accountId, orderId).firstOrNull()
 ```
 
-`orders`, `positions`, `balances`, `transactions` and `accountResource` are
+`orders`, `positions`, `balances` and `transactions` are
 lazy `Sequence`s that follow `meta.next_page_token`; `orderFills` follows
 `meta.next_offset`. Pages are fetched as iteration reaches them (blocking), and
 iteration stops on a repeated token or a non-advancing offset.
@@ -204,9 +205,9 @@ User-Agent is the same value; pass your own stable `userAgent` if you prefer.
 | Path | Role |
 |------|------|
 | `src/main/kotlin/dev/finatic/client/*.kt` | Hand-written client, retries, pagination, Connect URL, errors |
-| `src/main/kotlin/dev/finatic/client/{apis,models,infrastructure}` | Generated from the FinaticAPI OpenAPI contract (openapi-generator 7.18.0, kotlin jvm-okhttp4 + moshi) |
+| `src/generated/kotlin/dev/finatic/client/{apis,models,infrastructure}` | Generated from the FinaticAPI OpenAPI contract (openapi-generator 7.18.0, kotlin jvm-okhttp4 + moshi) |
 | `spec/` | Pinned FinaticAPI artifact (+ sha256 provenance) and the curated client spec |
-| `scripts/` | `generate.sh`, `check_drift.sh`, `pull_spec.sh`, release helpers |
+| `scripts/` | `generate.sh`, `tooling.sh` (shared sdk-tooling: curate, drift, pull, version, changelog) |
 
 Fields the contract types as decimal-or-string or enum-or-string (quantities,
 prices, order statuses and sides) are `String` in the generated models, so
@@ -220,8 +221,9 @@ unknown values. Order payloads (`AccountOrderCommandRequest.order`) are
 | Task | Command |
 |------|---------|
 | Test | `./gradlew test` |
+| Coverage gate | `./gradlew check` (JaCoCo on hand-written `dev/finatic/client/*.kt`, generated `apis/`, `models/`, `infrastructure/` excluded; line floor 94%, measured 95.5%) |
 | Regenerate | `scripts/generate.sh` (needs Docker) |
-| Drift check | `scripts/check_drift.sh` |
+| Drift check | `scripts/tooling.sh check_drift` |
 | Smoke vs mock | `mock/run.sh client && ./gradlew -p examples/smoke run` |
 | Android example | `./gradlew -p examples/android-app assembleDebug` |
 

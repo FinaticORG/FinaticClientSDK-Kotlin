@@ -26,6 +26,8 @@ data class PortalOptions @JvmOverloads constructor(
     val email: String? = null,
     /** "light" or "dark". */
     val mode: String? = null,
+    /** Alias of [assetClasses]; both are merged (classes first) and de-duplicated. */
+    val assetTypes: List<String>? = null,
 )
 
 object PortalUrls {
@@ -35,7 +37,8 @@ object PortalUrls {
     /** Apply [options] to a portal URL returned by the API. */
     fun build(portalUrl: String, options: PortalOptions): String {
         val url = portalUrl.toHttpUrlOrNull()
-            ?: throw IllegalArgumentException("Invalid portal URL received from API: $portalUrl")
+            // The portal URL is a secret: never put it in the message.
+            ?: throw IllegalArgumentException("Invalid portal URL received from API")
         val b = url.newBuilder()
         when {
             options.customTheme != null -> {
@@ -50,7 +53,7 @@ object PortalUrls {
             b.setQueryParameter("brokers", json.encodeUtf8().base64())
         }
         if (!options.kind.isNullOrEmpty()) b.setQueryParameter("type", options.kind)
-        dedupe(options.assetClasses).takeIf { it.isNotEmpty() }?.let { b.setQueryParameter("asset_classes", it.joinToString(",")) }
+        dedupe(options.assetClasses.orEmpty() + options.assetTypes.orEmpty()).takeIf { it.isNotEmpty() }?.let { b.setQueryParameter("asset_classes", it.joinToString(",")) }
         dedupe(options.capabilities).takeIf { it.isNotEmpty() }?.let { b.setQueryParameter("functional_capabilities", it.joinToString(",")) }
         if (!options.stage.isNullOrEmpty()) b.setQueryParameter("stage", options.stage.joinToString(","))
         if (!options.email.isNullOrEmpty()) b.setQueryParameter("email", options.email)

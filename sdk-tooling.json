@@ -1,0 +1,53 @@
+{
+  "$comment": "Per-SDK settings for FinaticORG/.github sdk-tooling (see sdk-tooling/README.md). The tooling ref is pinned in .github/workflows/*.yml (tooling_ref), never here.",
+  "profile": "client",
+  "curate": {
+    "variants": [
+      {
+        "profile": "client",
+        "from": "oas31",
+        "output": "client.kotlin.json",
+        "collapse_scalar_unions": true,
+        "header_arrays_to_string": true,
+        "freeform": [
+          "AccountOrderPayload",
+          "FDXV1Account",
+          "FDXV1Balance",
+          "FDXV1Transaction",
+          "PageMeta"
+        ]
+      }
+    ]
+  },
+  "version": {
+    "source": {
+      "file": "src/main/kotlin/dev/finatic/client/Version.kt",
+      "pattern": "(?m)^    const val VERSION = \"(?P<v>[^\"]+)\"$"
+    },
+    "mirrors": [
+      {
+        "file": "gradle.properties",
+        "pattern": "(?m)^version=(?P<v>\\S+)$"
+      },
+      {
+        "file": "config/openapi-generator.yaml",
+        "pattern": "(?m)^  artifactVersion: (?P<v>\\S+)$"
+      },
+      {
+        "file": "examples/smoke/build.gradle.kts",
+        "pattern": "dev\\.finatic:finatic-client:(?P<v>[0-9][0-9.]*)\"",
+        "count": "any"
+      },
+      {
+        "file": "examples/android-app/app/build.gradle.kts",
+        "pattern": "dev\\.finatic:finatic-client:(?P<v>[0-9][0-9.]*)\"",
+        "count": "any"
+      },
+      {
+        "file": "README.md",
+        "pattern": "dev\\.finatic:finatic-client:(?P<v>[0-9][0-9.]*)",
+        "count": "any"
+      }
+    ]
+  }
+}

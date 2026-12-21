@@ -2,11 +2,14 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     kotlin("jvm") version "2.5.0"
+    jacoco
     id("com.vanniktech.maven.publish") version "0.34.0"
 }
 
 kotlin {
     jvmToolchain(17)
+    // Generated code (apis, models, infrastructure) is its own source root; same packages as before.
+    sourceSets.named("main") { kotlin.srcDir("src/generated/kotlin") }
     compilerOptions {
         // Java 11 bytecode: consumable by Android (AGP 8) and any JVM 11+.
         jvmTarget.set(JvmTarget.JVM_11)
@@ -32,6 +35,42 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    finalizedBy(tasks.jacocoTestReport)
+}
+
+// Coverage covers the hand-written layer only (dev/finatic/client/*.kt). The generated
+// apis/, models/ and infrastructure/ packages are excluded: they are regenerated from the
+// spec and checked by the drift job, not by unit tests.
+val handWrittenExcludes = listOf(
+    "dev/finatic/client/apis/**",
+    "dev/finatic/client/models/**",
+    "dev/finatic/client/infrastructure/**",
+)
+
+tasks.jacocoTestReport {
+    classDirectories.setFrom(
+        files(sourceSets.main.get().output.classesDirs.files.map { fileTree(it) { exclude(handWrittenExcludes) } })
+    )
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+    }
+}
+
+tasks.jacocoTestCoverageVerification {
+    classDirectories.setFrom(tasks.jacocoTestReport.get().classDirectories)
+    violationRules {
+        rule {
+            limit {
+                counter = "LINE"
+                minimum = "0.94".toBigDecimal() // measured 95.5% (12-20); keep 1-2 points under actual
+            }
+        }
+    }
+}
+
+tasks.check {
+    dependsOn(tasks.jacocoTestCoverageVerification)
 }
 
 mavenPublishing {

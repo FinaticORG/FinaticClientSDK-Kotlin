@@ -10,6 +10,8 @@ additionalProperties:
   artifactId: finatic-client
   artifactVersion: 0.4.1
   packageName: dev.finatic.client
+  # Generated code lives in its own source root (same packages, so no import changes).
+  sourceFolder: src/generated/kotlin
   serializationLibrary: moshi
   dateLibrary: string
   enumPropertyNaming: UPPERCASE

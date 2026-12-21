@@ -30,7 +30,7 @@ jobs:
           java-version: ${{ matrix.java }}
       - uses: gradle/actions/setup-gradle@v5
       - name: Unit tests and build
-        run: ./gradlew --no-daemon build
+        run: ./gradlew --no-daemon build # includes jacocoTestCoverageVerification (hand-written line coverage >= 94%)
       - name: Package publication (sources, javadoc, POM) to the local repository
         if: matrix.java == '17'
         run: ./gradlew --no-daemon publishToMavenLocal
@@ -71,4 +71,4 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Regenerate from the pinned spec and compare
-        run: scripts/check_drift.sh
+        run: scripts/tooling.sh check_drift

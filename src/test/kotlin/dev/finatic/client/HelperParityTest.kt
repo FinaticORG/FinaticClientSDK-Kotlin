@@ -23,10 +23,10 @@ class HelperParityTest {
     // errors
 
     @Test fun fieldFromErrorField() {
-        server.enqueue(json("""{"error":{"type":"validation_error","code":"bad","message":"m","field":"symbol"},"trace_id":"t"}""", 400))
+        server.enqueue(json("""{"error":{"type":"VALIDATION","code":"bad","message":"m","field":"symbol"},"trace_id":"t"}""", 400))
         val e = assertFailsWith<FinaticApiException> { client().positions(ACCT).toList() }
         assertEquals("symbol", e.field)
-        assertEquals("validation_error", e.category)
+        assertEquals("VALIDATION", e.category)
         assertEquals("t", e.traceId)
     }
 
@@ -90,13 +90,16 @@ class HelperParityTest {
 
     // pagination (generic closures)
 
-    @Test fun offsetStopsWhenNotAdvancing() {
+    @Test fun offsetThatDoesNotAdvanceThrows() {
         var calls = 0
-        val rows = Pages.byOffset { _ ->
-            calls++
-            Pages.Page(listOf(calls), mapOf("has_more" to true, "next_offset" to 0))
-        }.toList()
-        assertEquals(listOf(1), rows)
+        val e = assertFailsWith<FinaticApiException> {
+            Pages.byOffset { _ ->
+                calls++
+                Pages.Page(listOf(calls), mapOf("has_more" to true, "next_offset" to 0))
+            }.toList()
+        }
+        assertEquals(Pages.PAGINATION_STALLED, e.code)
+        assertEquals(1, calls)
     }
 
     @Test fun errorMidwaySurfaces() {
@@ -131,5 +134,26 @@ class HelperParityTest {
 
     @Test fun newKeyIsUnique() {
         assertTrue(newIdempotencyKey() != newIdempotencyKey())
+    }
+
+    @Test fun errorEnvelopeInsideHttp2xxKeepsItsStatus() {
+        server.enqueue(json("""{"error":{"code":"rate_limited","message":"slow down","status":429},"trace_id":"t"}""", 200))
+        val e = assertFailsWith<FinaticApiException> { client().positions(ACCT).toList() }
+        assertEquals(429, e.statusCode)
+        assertEquals("RATE_LIMITED", e.category)
+        assertTrue(e.retryable)
+    }
+
+    @Test fun fastApiDetailMessageIsExtracted() {
+        server.enqueue(json("""{"detail":[{"loc":["query","limit"],"msg":"must be at most 500"}]}""", 422))
+        val e = assertFailsWith<FinaticApiException> { client().positions(ACCT).toList() }
+        assertEquals("must be at most 500", e.apiMessage)
+    }
+
+    @Test fun stringFormsAndErrorsNeverCarrySecrets() {
+        val s = FinaticSession("sess_secret_1", "co", "u1", dev.finatic.client.models.SessionStatus.ACTIVE, true, false, false)
+        assertTrue("sess_secret_1" !in s.toString(), s.toString())
+        val e = assertFailsWith<IllegalArgumentException> { PortalUrls.build("not a url tok_secret", PortalOptions()) }
+        assertTrue("tok_secret" !in (e.message ?: ""))
     }
 }

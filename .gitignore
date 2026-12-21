@@ -5,3 +5,6 @@ build/
 local.properties
 *.iml
 .idea/
+
+# sdk-tooling checkout (scripts/tooling.sh)
+.sdk-tooling/

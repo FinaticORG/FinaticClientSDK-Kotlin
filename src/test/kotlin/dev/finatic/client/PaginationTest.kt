@@ -31,18 +31,33 @@ class PaginationTest {
         assertEquals("p2", server.takeRequest().url.queryParameter("pageToken"))
     }
 
-    @Test fun repeatedTokenStops() {
+    @Test fun repeatedTokenThrowsInsteadOfStoppingSilently() {
         repeat(3) { server.enqueue(json(envelope("""[{"id":"t"}]""", """{"has_more":true,"next_page_token":"same"}"""))) }
-        assertEquals(2, client().transactions(ACCT).count())
+        val it = client().transactions(ACCT).iterator()
+        it.next(); it.next()
+        val e = assertFailsWith<FinaticApiException> { it.hasNext() }
+        assertEquals(Pages.PAGINATION_STALLED, e.code)
         assertEquals(2, server.requestCount)
+    }
+
+    @Test fun tokenLoopMissingTokenAndStuckOffsetThrow() {
+        // A -> B -> A
+        val loop = Pages.byToken { t -> Pages.Page(listOf(1), mapOf("has_more" to true, "next_page_token" to if (t == null || t == "b") "a" else "b")) }.iterator()
+        repeat(3) { assertEquals(1, loop.next()) }
+        assertEquals(Pages.PAGINATION_STALLED, assertFailsWith<FinaticApiException> { loop.hasNext() }.code)
+        val missing = Pages.byToken { Pages.Page(listOf(1), mapOf("has_more" to true)) }.iterator()
+        missing.next()
+        assertEquals(Pages.PAGINATION_STALLED, assertFailsWith<FinaticApiException> { missing.hasNext() }.code)
+        val stuck = Pages.byOffset { Pages.Page(listOf(1), mapOf("has_more" to true, "next_offset" to 0)) }.iterator()
+        stuck.next()
+        assertEquals(Pages.PAGINATION_STALLED, assertFailsWith<FinaticApiException> { stuck.hasNext() }.code)
+        assertEquals(1, Pages.byToken { Pages.Page(listOf(1), mapOf("has_more" to false)) }.count())
     }
 
     @Test fun lazyEarlyStop() {
         server.enqueue(json(envelope("""[{"a":"1"},{"b":"1"}]""", """{"has_more":true,"next_page_token":"n1"}""")))
         assertEquals(1, client().balances(ACCT).take(1).count())
         assertEquals(1, server.requestCount)
-        server.enqueue(json(envelope("""[{"r":1}]""")))
-        assertEquals(1, client().accountResource(ACCT, "lots").count())
     }
 
     @Test fun orderFillsFollowOffset() {
