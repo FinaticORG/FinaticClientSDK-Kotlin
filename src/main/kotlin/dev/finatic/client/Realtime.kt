@@ -309,7 +309,7 @@ class RealtimeClient @JvmOverloads constructor(
 
     private fun handleMessage(text: String) {
         val frame: Map<String, Any?> = try {
-            Serializer.moshi.adapter<Map<String, Any?>>(mapType).fromJson(text) ?: return
+            parseFrame(text) ?: return
         } catch (_: Exception) {
             return
         }
@@ -321,6 +321,10 @@ class RealtimeClient @JvmOverloads constructor(
             "error" -> handleServerError(frame)
         }
     }
+
+    /** Parses a frame with exact numbers: a whole number that fits is a [Long], any other a [BigDecimal]. */
+    @Suppress("UNCHECKED_CAST")
+    private fun parseFrame(text: String): Map<String, Any?>? = ExactJson.parse(text) as? Map<String, Any?>
 
     private fun long(v: Any?): Long? = (v as? Number)?.toLong()
 

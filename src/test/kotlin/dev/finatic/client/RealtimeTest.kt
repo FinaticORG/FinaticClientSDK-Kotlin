@@ -301,4 +301,28 @@ class RealtimeTest {
         assertTrue(sockets[0].sent.any { it.contains("\"ping\"") })
         c.close()
     }
+
+    @Test fun eventNumbersKeepEveryDigit() {
+        val c = rt()
+        val got = mutableListOf<RealtimeMessage>()
+        c.subscribe { got += it }
+        sockets[0].recv(ready)
+        sockets[0].recv("""{"type":"event","sequence":6,"subscriptionId":"s1","event":{"eventId":"e1","quantity":0.123456789012345678901,"price":1e-7,"count":3,"nested":[{"v":12345678901234567890.5}]}}""")
+        val event = got.single().event
+        // A Double would round the quantity to 0.12345678901234568.
+        assertEquals(java.math.BigDecimal("0.123456789012345678901"), event["quantity"])
+        assertEquals(java.math.BigDecimal("1e-7"), event["price"])
+        assertEquals(3L, event["count"])
+        assertEquals(java.math.BigDecimal("12345678901234567890.5"), ((event["nested"] as List<*>)[0] as Map<*, *>)["v"])
+    }
+
+    @Test fun nonObjectAndMalformedFramesAreIgnored() {
+        val c = rt()
+        val got = mutableListOf<RealtimeMessage>()
+        c.subscribe { got += it }
+        sockets[0].recv(ready)
+        for (bad in listOf("[1,2]", "7", "null", "{\"type\":", "not json")) sockets[0].recv(bad)
+        sockets[0].recv(event(6, "e1"))
+        assertEquals(listOf("e1"), got.map { it.eventId })
+    }
 }
