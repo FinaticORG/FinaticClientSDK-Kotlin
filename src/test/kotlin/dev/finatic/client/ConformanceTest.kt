@@ -220,8 +220,7 @@ class ConformanceTest {
 
     // Each case drives the generic Pages helper with scripted pages. A walk that ends on a page with
     // has_more true and no usable cursor (missing, empty or repeated token; missing or non-advancing
-    // offset) is, per the vector, a stop. Kotlin throws PAGINATION_STALLED there instead (COV15-16: a
-    // truncated listing must never look complete); rows and cursors still match the vector exactly.
+    // offset) fails with PAGINATION_STALLED, per the vector's error_code, after the rows already read.
     @TestFactory fun pagination(): List<DynamicTest> = pagination["cases"].list().map { c ->
         c.map().let { case ->
             dynamicTest(case["name"] as String) {
@@ -257,11 +256,10 @@ class ConformanceTest {
                     expect["fetch_cursors"].list().map { if (it is Number) it.toInt() else it },
                     cursors,
                 )
-                val lastMeta = pages[fetched - 1]["meta"]?.map()
-                when {
-                    expect["error_code"] != null -> assertEquals(expect["error_code"], failure?.code)
-                    lastMeta?.get("has_more") == true -> assertEquals(Pages.PAGINATION_STALLED, failure?.code)
-                    else -> assertNull(failure)
+                if (expect["error_code"] != null) {
+                    assertEquals(expect["error_code"], failure?.code)
+                } else {
+                    assertNull(failure)
                 }
             }
         }
