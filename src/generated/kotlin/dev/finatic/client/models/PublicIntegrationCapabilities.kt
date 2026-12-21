@@ -31,6 +31,7 @@ import com.squareup.moshi.JsonClass
  * @param modifyOrder Whether orders can be modified; see notes for qualified behavior.
  * @param orderExecution 
  * @param placeOrder Whether orders can be placed through this integration.
+ * @param positionActions Whether position actions (exercise, do not exercise an option position) can be sent; these are not orders.
  * @param resources Capabilities keyed by canonical resource.
  * @param streaming Whether live updates are streamed rather than only polled.
  * @param trading Trading capabilities keyed by asset class.
@@ -57,6 +58,10 @@ data class PublicIntegrationCapabilities (
     /* Whether orders can be placed through this integration. */
     @Json(name = "placeOrder")
     val placeOrder: PublicFeatureCapability,
+
+    /* Whether position actions (exercise, do not exercise an option position) can be sent; these are not orders. */
+    @Json(name = "positionActions")
+    val positionActions: PublicFeatureCapability,
 
     /* Capabilities keyed by canonical resource. */
     @Json(name = "resources")

@@ -98,6 +98,9 @@ src/generated/kotlin/dev/finatic/client/models/FDXOrderSide.kt
 src/generated/kotlin/dev/finatic/client/models/FDXOrderStatus.kt
 src/generated/kotlin/dev/finatic/client/models/FDXOrderType.kt
 src/generated/kotlin/dev/finatic/client/models/FDXPartialOptionInstrumentDetails.kt
+src/generated/kotlin/dev/finatic/client/models/FDXPositionActionResult.kt
+src/generated/kotlin/dev/finatic/client/models/FDXPositionActionResultEnvelope.kt
+src/generated/kotlin/dev/finatic/client/models/FDXPositionActionResultPayload.kt
 src/generated/kotlin/dev/finatic/client/models/FDXPositionSide.kt
 src/generated/kotlin/dev/finatic/client/models/FDXPositionStatus.kt
 src/generated/kotlin/dev/finatic/client/models/FDXSecurityIdType.kt

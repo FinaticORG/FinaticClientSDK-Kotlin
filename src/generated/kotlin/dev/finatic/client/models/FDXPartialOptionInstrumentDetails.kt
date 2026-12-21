@@ -41,7 +41,7 @@ data class FDXPartialOptionInstrumentDetails (
     val optionType: FDXPartialOptionInstrumentDetails.OptionType,
 
     @Json(name = "strikePrice")
-    val strikePrice: kotlin.String
+    val strikePrice: java.math.BigDecimal
 
 ) {
 
