@@ -47,9 +47,27 @@ open class RealtimeApi(basePath: kotlin.String = defaultBasePath, client: Call.F
     }
 
     /**
+     * enum for parameter purpose
+     */
+     enum class PurposeCreateRealtimeTicket(val value: kotlin.String) {
+         @Json(name = "connect") CONNECT("connect"),
+         @Json(name = "md_refresh") MD_REFRESH("md_refresh");
+
+        /**
+         * Override [toString()] to avoid using the enum variable name as the value, and instead use
+         * the actual value defined in the API spec file.
+         *
+         * This solves a problem when the variable name and its value are different, and ensures that
+         * the client sends the correct enum values to the server always.
+         */
+        override fun toString(): kotlin.String = "$value"
+     }
+
+    /**
      * POST /api/v1/realtime/ticket
      * Create Realtime Ticket
      * Create a one-time ticket for the realtime event stream.  Uses the same device-bound session as the account routes. The ticket covers only this session&#39;s end user, only the accounts that user has granted to the company in the request environment, and only the data clusters of those grants. It lives 30 seconds and opens one WebSocket connection. Answers 429 &#x60;REALTIME_CONNECTION_LIMIT&#x60; when the company already has as many open realtime connections in this environment as its plan allows (live and sandbox are counted separately).
+     * @param purpose &#x60;connect&#x60; opens a new socket. &#x60;md_refresh&#x60; issues a ticket to send on an open socket as &#x60;{\&quot;type\&quot;: \&quot;md_refresh\&quot;, \&quot;ticket\&quot;: ...}&#x60; to renew its market-data entitlements; it is not counted against the connection limit and carries no accounts. (optional, default to Purpose.CONNECT)
      * @param xFinaticEnvironment  (optional)
      * @return RealtimeTicketResponseEnvelope
      * @throws IllegalStateException If the request is not correctly configured
@@ -60,8 +78,8 @@ open class RealtimeApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun createRealtimeTicket(xFinaticEnvironment: kotlin.String? = null) : RealtimeTicketResponseEnvelope {
-        val localVarResponse = createRealtimeTicketWithHttpInfo(xFinaticEnvironment = xFinaticEnvironment)
+    fun createRealtimeTicket(purpose: PurposeCreateRealtimeTicket? = PurposeCreateRealtimeTicket.CONNECT, xFinaticEnvironment: kotlin.String? = null) : RealtimeTicketResponseEnvelope {
+        val localVarResponse = createRealtimeTicketWithHttpInfo(purpose = purpose, xFinaticEnvironment = xFinaticEnvironment)
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as RealtimeTicketResponseEnvelope
@@ -82,6 +100,7 @@ open class RealtimeApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      * POST /api/v1/realtime/ticket
      * Create Realtime Ticket
      * Create a one-time ticket for the realtime event stream.  Uses the same device-bound session as the account routes. The ticket covers only this session&#39;s end user, only the accounts that user has granted to the company in the request environment, and only the data clusters of those grants. It lives 30 seconds and opens one WebSocket connection. Answers 429 &#x60;REALTIME_CONNECTION_LIMIT&#x60; when the company already has as many open realtime connections in this environment as its plan allows (live and sandbox are counted separately).
+     * @param purpose &#x60;connect&#x60; opens a new socket. &#x60;md_refresh&#x60; issues a ticket to send on an open socket as &#x60;{\&quot;type\&quot;: \&quot;md_refresh\&quot;, \&quot;ticket\&quot;: ...}&#x60; to renew its market-data entitlements; it is not counted against the connection limit and carries no accounts. (optional, default to Purpose.CONNECT)
      * @param xFinaticEnvironment  (optional)
      * @return ApiResponse<RealtimeTicketResponseEnvelope?>
      * @throws IllegalStateException If the request is not correctly configured
@@ -89,8 +108,8 @@ open class RealtimeApi(basePath: kotlin.String = defaultBasePath, client: Call.F
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun createRealtimeTicketWithHttpInfo(xFinaticEnvironment: kotlin.String?) : ApiResponse<RealtimeTicketResponseEnvelope?> {
-        val localVariableConfig = createRealtimeTicketRequestConfig(xFinaticEnvironment = xFinaticEnvironment)
+    fun createRealtimeTicketWithHttpInfo(purpose: PurposeCreateRealtimeTicket?, xFinaticEnvironment: kotlin.String?) : ApiResponse<RealtimeTicketResponseEnvelope?> {
+        val localVariableConfig = createRealtimeTicketRequestConfig(purpose = purpose, xFinaticEnvironment = xFinaticEnvironment)
 
         return request<Unit, RealtimeTicketResponseEnvelope>(
             localVariableConfig
@@ -100,12 +119,18 @@ open class RealtimeApi(basePath: kotlin.String = defaultBasePath, client: Call.F
     /**
      * To obtain the request config of the operation createRealtimeTicket
      *
+     * @param purpose &#x60;connect&#x60; opens a new socket. &#x60;md_refresh&#x60; issues a ticket to send on an open socket as &#x60;{\&quot;type\&quot;: \&quot;md_refresh\&quot;, \&quot;ticket\&quot;: ...}&#x60; to renew its market-data entitlements; it is not counted against the connection limit and carries no accounts. (optional, default to Purpose.CONNECT)
      * @param xFinaticEnvironment  (optional)
      * @return RequestConfig
      */
-    fun createRealtimeTicketRequestConfig(xFinaticEnvironment: kotlin.String?) : RequestConfig<Unit> {
+    fun createRealtimeTicketRequestConfig(purpose: PurposeCreateRealtimeTicket?, xFinaticEnvironment: kotlin.String?) : RequestConfig<Unit> {
         val localVariableBody = null
-        val localVariableQuery: MultiValueMap = mutableMapOf()
+        val localVariableQuery: MultiValueMap = mutableMapOf<kotlin.String, kotlin.collections.List<kotlin.String>>()
+            .apply {
+                if (purpose != null) {
+                    put("purpose", listOf(purpose.value))
+                }
+            }
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
         xFinaticEnvironment?.apply { localVariableHeaders["X-Finatic-Environment"] = this.toString() }
         localVariableHeaders["Accept"] = "application/json"
