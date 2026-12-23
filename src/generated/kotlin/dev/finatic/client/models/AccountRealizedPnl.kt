@@ -36,6 +36,7 @@ import com.squareup.moshi.JsonClass
  * @param scope 
  * @param startDate 
  * @param unreconciledInstruments 
+ * @param accountCap 
  * @param basis Realized P&L and win rate are estimates computed from the fills Finatic holds, not broker-reported figures.
  * @param basisNotice 
  * @param converted 
@@ -44,6 +45,7 @@ import com.squareup.moshi.JsonClass
  * @param realizedPnl 
  * @param realizedPnlByCurrency Estimated net realized P&L per currency (the key 'unknown' for no currency). Amounts are never converted or added across currencies.
  * @param totalCurrency 
+ * @param truncated True when more accounts were in scope than the per-request cap allows, so this response covers only the first `accountCap` accounts (sorted by id) and its totals are understated. Narrow the scope (accountMode, one account) to see the rest.
  */
 
 
@@ -77,6 +79,9 @@ data class AccountRealizedPnl (
     @Json(name = "unreconciledInstruments")
     val unreconciledInstruments: kotlin.Int,
 
+    @Json(name = "accountCap")
+    val accountCap: kotlin.Int? = null,
+
     /* Realized P&L and win rate are estimates computed from the fills Finatic holds, not broker-reported figures. */
     @Json(name = "basis")
     val basis: AccountRealizedPnl.Basis? = Basis.ESTIMATED_FROM_FILLS,
@@ -101,7 +106,11 @@ data class AccountRealizedPnl (
     val realizedPnlByCurrency: kotlin.collections.Map<kotlin.String, TotalvaluebycurrencyValue>? = null,
 
     @Json(name = "totalCurrency")
-    val totalCurrency: kotlin.String? = null
+    val totalCurrency: kotlin.String? = null,
+
+    /* True when more accounts were in scope than the per-request cap allows, so this response covers only the first `accountCap` accounts (sorted by id) and its totals are understated. Narrow the scope (accountMode, one account) to see the rest. */
+    @Json(name = "truncated")
+    val truncated: kotlin.Boolean? = false
 
 ) {
 

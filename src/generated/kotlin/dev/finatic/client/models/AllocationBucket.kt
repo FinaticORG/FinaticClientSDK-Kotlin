@@ -29,6 +29,7 @@ import com.squareup.moshi.JsonClass
  * @param assetClass 
  * @param broker 
  * @param instrumentId 
+ * @param label 
  * @param valueSource 
  */
 
@@ -58,6 +59,9 @@ data class AllocationBucket (
 
     @Json(name = "instrumentId")
     val instrumentId: kotlin.String? = null,
+
+    @Json(name = "label")
+    val label: kotlin.String? = null,
 
     @Json(name = "valueSource")
     val valueSource: AllocationBucket.ValueSource? = null
