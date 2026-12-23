@@ -104,13 +104,14 @@ data class ValueHistoryPoint (
     /**
      * 
      *
-     * Values: OBSERVED,RECONSTRUCTED,MIXED
+     * Values: OBSERVED,RECONSTRUCTED,MIXED,SYNTHETIC
      */
     @JsonClass(generateAdapter = false)
     enum class Source(val value: kotlin.String) {
         @Json(name = "observed") OBSERVED("observed"),
         @Json(name = "reconstructed") RECONSTRUCTED("reconstructed"),
-        @Json(name = "mixed") MIXED("mixed");
+        @Json(name = "mixed") MIXED("mixed"),
+        @Json(name = "synthetic") SYNTHETIC("synthetic");
     }
 
 }

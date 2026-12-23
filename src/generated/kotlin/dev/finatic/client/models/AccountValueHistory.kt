@@ -30,11 +30,13 @@ import com.squareup.moshi.JsonClass
  * @param endDate 
  * @param scope account: one account; accounts: every account the session can read; user/company: dashboard scopes.
  * @param startDate 
+ * @param accountCap 
  * @param converted 
  * @param groupBy 
  * @param latestValue 
  * @param latestValueByCurrency Total value on the last day of each currency's series (key 'unknown' when the broker gave no currency). Null when that day is a gap or partial (an account has no value): missing is never shown as zero. Currencies are never converted or added.
  * @param totalCurrency 
+ * @param truncated True when more accounts were in scope than the per-request cap allows, so this response covers only the first `accountCap` accounts (sorted by id) and its totals are understated. Narrow the scope (accountMode, one account) to see the rest.
  */
 
 
@@ -57,6 +59,9 @@ data class AccountValueHistory (
     @Json(name = "startDate")
     val startDate: kotlin.String?,
 
+    @Json(name = "accountCap")
+    val accountCap: kotlin.Int? = null,
+
     @Json(name = "converted")
     val converted: ConvertedTotal? = null,
 
@@ -71,7 +76,11 @@ data class AccountValueHistory (
     val latestValueByCurrency: kotlin.collections.Map<kotlin.String, TotalvaluebycurrencyValue>? = null,
 
     @Json(name = "totalCurrency")
-    val totalCurrency: kotlin.String? = null
+    val totalCurrency: kotlin.String? = null,
+
+    /* True when more accounts were in scope than the per-request cap allows, so this response covers only the first `accountCap` accounts (sorted by id) and its totals are understated. Narrow the scope (accountMode, one account) to see the rest. */
+    @Json(name = "truncated")
+    val truncated: kotlin.Boolean? = false
 
 ) {
 

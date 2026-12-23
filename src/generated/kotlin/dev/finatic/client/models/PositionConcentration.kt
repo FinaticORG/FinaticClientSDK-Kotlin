@@ -29,7 +29,9 @@ import com.squareup.moshi.JsonClass
  * @param oldestSnapshotDate 
  * @param scope 
  * @param topN 
+ * @param accountCap 
  * @param outOfDateAccounts 
+ * @param truncated True when more accounts were in scope than the per-request cap allows, so this response covers only the first `accountCap` accounts (sorted by id) and its totals are understated. Narrow the scope (accountMode, one account) to see the rest.
  */
 
 
@@ -50,8 +52,15 @@ data class PositionConcentration (
     @Json(name = "topN")
     val topN: kotlin.Int,
 
+    @Json(name = "accountCap")
+    val accountCap: kotlin.Int? = null,
+
     @Json(name = "outOfDateAccounts")
-    val outOfDateAccounts: kotlin.collections.List<OutOfDateAccount>? = null
+    val outOfDateAccounts: kotlin.collections.List<OutOfDateAccount>? = null,
+
+    /* True when more accounts were in scope than the per-request cap allows, so this response covers only the first `accountCap` accounts (sorted by id) and its totals are understated. Narrow the scope (accountMode, one account) to see the rest. */
+    @Json(name = "truncated")
+    val truncated: kotlin.Boolean? = false
 
 ) {
 
