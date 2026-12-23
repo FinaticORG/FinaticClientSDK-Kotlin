@@ -8,7 +8,7 @@ gitRepoId: FinaticClientSDK-Kotlin
 additionalProperties:
   groupId: dev.finatic
   artifactId: finatic-client
-  artifactVersion: 0.5.0
+  artifactVersion: 0.6.0
   packageName: dev.finatic.client
   # Generated code lives in its own source root (same packages, so no import changes).
   sourceFolder: src/generated/kotlin

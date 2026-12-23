@@ -26,6 +26,6 @@ android {
 kotlin { jvmToolchain(17) }
 
 dependencies {
-    implementation("dev.finatic:finatic-client:0.5.0")
+    implementation("dev.finatic:finatic-client:0.6.0")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }
