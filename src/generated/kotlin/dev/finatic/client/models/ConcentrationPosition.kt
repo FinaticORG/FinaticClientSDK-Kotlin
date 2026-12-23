@@ -28,6 +28,7 @@ import com.squareup.moshi.JsonClass
  * @param shareOfPositions 
  * @param symbol 
  * @param `value` Signed value (shorts negative).
+ * @param instrumentId 
  */
 
 
@@ -50,7 +51,10 @@ data class ConcentrationPosition (
 
     /* Signed value (shorts negative). */
     @Json(name = "value")
-    val `value`: java.math.BigDecimal
+    val `value`: java.math.BigDecimal,
+
+    @Json(name = "instrumentId")
+    val instrumentId: kotlin.String? = null
 
 ) {
 

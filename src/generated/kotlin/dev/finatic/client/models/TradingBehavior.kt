@@ -33,10 +33,12 @@ import com.squareup.moshi.JsonClass
  * @param scope 
  * @param startDate 
  * @param unreconciledInstruments 
+ * @param accountCap 
  * @param basis 
  * @param basisNotice 
  * @param method 
  * @param timezone 
+ * @param truncated True when more accounts were in scope than the per-request cap allows, so this response covers only the first `accountCap` accounts (sorted by id) and its totals are understated. Narrow the scope (accountMode, one account) to see the rest.
  */
 
 
@@ -66,6 +68,9 @@ data class TradingBehavior (
     @Json(name = "unreconciledInstruments")
     val unreconciledInstruments: kotlin.Int,
 
+    @Json(name = "accountCap")
+    val accountCap: kotlin.Int? = null,
+
     @Json(name = "basis")
     val basis: TradingBehavior.Basis? = Basis.ESTIMATED_FROM_FILLS,
 
@@ -76,7 +81,11 @@ data class TradingBehavior (
     val method: TradingBehavior.Method? = Method.FIFO,
 
     @Json(name = "timezone")
-    val timezone: TradingBehavior.Timezone? = Timezone.AMERICA_SLASH_NEW_YORK
+    val timezone: TradingBehavior.Timezone? = Timezone.AMERICA_SLASH_NEW_YORK,
+
+    /* True when more accounts were in scope than the per-request cap allows, so this response covers only the first `accountCap` accounts (sorted by id) and its totals are understated. Narrow the scope (accountMode, one account) to see the rest. */
+    @Json(name = "truncated")
+    val truncated: kotlin.Boolean? = false
 
 ) {
 

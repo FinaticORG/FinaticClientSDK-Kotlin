@@ -30,11 +30,13 @@ import com.squareup.moshi.JsonClass
  * @param currencies 
  * @param oldestSnapshotDate 
  * @param scope 
+ * @param accountCap 
  * @param converted 
  * @param outOfDateAccounts Accounts of connections that need a reconnect. They are not in any total, share or account count; their currency is partial.
  * @param totalCurrency 
  * @param totalValue 
  * @param totalValueByCurrency Total value per currency (key 'unknown' when the broker gave none); null for a partial currency. Never converted or added across currencies.
+ * @param truncated True when more accounts were in scope than the per-request cap allows, so this response covers only the first `accountCap` accounts (sorted by id) and its totals are understated. Narrow the scope (accountMode, one account) to see the rest.
  */
 
 
@@ -53,6 +55,9 @@ data class AccountAllocation (
     @Json(name = "scope")
     val scope: AccountAllocation.Scope,
 
+    @Json(name = "accountCap")
+    val accountCap: kotlin.Int? = null,
+
     @Json(name = "converted")
     val converted: ConvertedTotal? = null,
 
@@ -68,7 +73,11 @@ data class AccountAllocation (
 
     /* Total value per currency (key 'unknown' when the broker gave none); null for a partial currency. Never converted or added across currencies. */
     @Json(name = "totalValueByCurrency")
-    val totalValueByCurrency: kotlin.collections.Map<kotlin.String, TotalvaluebycurrencyValue>? = null
+    val totalValueByCurrency: kotlin.collections.Map<kotlin.String, TotalvaluebycurrencyValue>? = null,
+
+    /* True when more accounts were in scope than the per-request cap allows, so this response covers only the first `accountCap` accounts (sorted by id) and its totals are understated. Narrow the scope (accountMode, one account) to see the rest. */
+    @Json(name = "truncated")
+    val truncated: kotlin.Boolean? = false
 
 ) {
 
