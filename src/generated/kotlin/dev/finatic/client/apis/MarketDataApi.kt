@@ -133,6 +133,7 @@ open class MarketDataApi(basePath: kotlin.String = defaultBasePath, client: Call
      * @param symbol Name an instrument with &#x60;instrumentId&#x60;, or with &#x60;symbol&#x60; and &#x60;assetType&#x60; (&#x60;equity&#x60;, &#x60;crypto&#x60;, &#x60;forex&#x60;, &#x60;future&#x60;, &#x60;equity_option&#x60;, &#x60;cfd&#x60;). (optional)
      * @param instrumentId Finatic instrument id. (optional)
      * @param assetType Asset type of &#x60;symbol&#x60;. (optional)
+     * @param source Optional pin to one source, for example &#x60;broker:hyperliquid&#x60;. (optional)
      * @param xFinaticEnvironment  (optional)
      * @return AvailabilityDataEnvelope
      * @throws IllegalStateException If the request is not correctly configured
@@ -143,8 +144,8 @@ open class MarketDataApi(basePath: kotlin.String = defaultBasePath, client: Call
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun getMarketDataAvailability(symbol: kotlin.String? = null, instrumentId: kotlin.String? = null, assetType: kotlin.String? = null, xFinaticEnvironment: kotlin.String? = null) : AvailabilityDataEnvelope {
-        val localVarResponse = getMarketDataAvailabilityWithHttpInfo(symbol = symbol, instrumentId = instrumentId, assetType = assetType, xFinaticEnvironment = xFinaticEnvironment)
+    fun getMarketDataAvailability(symbol: kotlin.String? = null, instrumentId: kotlin.String? = null, assetType: kotlin.String? = null, source: kotlin.String? = null, xFinaticEnvironment: kotlin.String? = null) : AvailabilityDataEnvelope {
+        val localVarResponse = getMarketDataAvailabilityWithHttpInfo(symbol = symbol, instrumentId = instrumentId, assetType = assetType, source = source, xFinaticEnvironment = xFinaticEnvironment)
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as AvailabilityDataEnvelope
@@ -168,6 +169,7 @@ open class MarketDataApi(basePath: kotlin.String = defaultBasePath, client: Call
      * @param symbol Name an instrument with &#x60;instrumentId&#x60;, or with &#x60;symbol&#x60; and &#x60;assetType&#x60; (&#x60;equity&#x60;, &#x60;crypto&#x60;, &#x60;forex&#x60;, &#x60;future&#x60;, &#x60;equity_option&#x60;, &#x60;cfd&#x60;). (optional)
      * @param instrumentId Finatic instrument id. (optional)
      * @param assetType Asset type of &#x60;symbol&#x60;. (optional)
+     * @param source Optional pin to one source, for example &#x60;broker:hyperliquid&#x60;. (optional)
      * @param xFinaticEnvironment  (optional)
      * @return ApiResponse<AvailabilityDataEnvelope?>
      * @throws IllegalStateException If the request is not correctly configured
@@ -175,8 +177,8 @@ open class MarketDataApi(basePath: kotlin.String = defaultBasePath, client: Call
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun getMarketDataAvailabilityWithHttpInfo(symbol: kotlin.String?, instrumentId: kotlin.String?, assetType: kotlin.String?, xFinaticEnvironment: kotlin.String?) : ApiResponse<AvailabilityDataEnvelope?> {
-        val localVariableConfig = getMarketDataAvailabilityRequestConfig(symbol = symbol, instrumentId = instrumentId, assetType = assetType, xFinaticEnvironment = xFinaticEnvironment)
+    fun getMarketDataAvailabilityWithHttpInfo(symbol: kotlin.String?, instrumentId: kotlin.String?, assetType: kotlin.String?, source: kotlin.String?, xFinaticEnvironment: kotlin.String?) : ApiResponse<AvailabilityDataEnvelope?> {
+        val localVariableConfig = getMarketDataAvailabilityRequestConfig(symbol = symbol, instrumentId = instrumentId, assetType = assetType, source = source, xFinaticEnvironment = xFinaticEnvironment)
 
         return request<Unit, AvailabilityDataEnvelope>(
             localVariableConfig
@@ -189,10 +191,11 @@ open class MarketDataApi(basePath: kotlin.String = defaultBasePath, client: Call
      * @param symbol Name an instrument with &#x60;instrumentId&#x60;, or with &#x60;symbol&#x60; and &#x60;assetType&#x60; (&#x60;equity&#x60;, &#x60;crypto&#x60;, &#x60;forex&#x60;, &#x60;future&#x60;, &#x60;equity_option&#x60;, &#x60;cfd&#x60;). (optional)
      * @param instrumentId Finatic instrument id. (optional)
      * @param assetType Asset type of &#x60;symbol&#x60;. (optional)
+     * @param source Optional pin to one source, for example &#x60;broker:hyperliquid&#x60;. (optional)
      * @param xFinaticEnvironment  (optional)
      * @return RequestConfig
      */
-    fun getMarketDataAvailabilityRequestConfig(symbol: kotlin.String?, instrumentId: kotlin.String?, assetType: kotlin.String?, xFinaticEnvironment: kotlin.String?) : RequestConfig<Unit> {
+    fun getMarketDataAvailabilityRequestConfig(symbol: kotlin.String?, instrumentId: kotlin.String?, assetType: kotlin.String?, source: kotlin.String?, xFinaticEnvironment: kotlin.String?) : RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf<kotlin.String, kotlin.collections.List<kotlin.String>>()
             .apply {
@@ -204,6 +207,9 @@ open class MarketDataApi(basePath: kotlin.String = defaultBasePath, client: Call
                 }
                 if (assetType != null) {
                     put("assetType", listOf(assetType.toString()))
+                }
+                if (source != null) {
+                    put("source", listOf(source.toString()))
                 }
             }
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
