@@ -31,6 +31,7 @@ import com.squareup.moshi.JsonClass
  * @param shortSelling 
  * @param timeInForce 
  * @param tradingSessions 
+ * @param orderClasses 
  * @param unverifiedFeatures Features Finatic accepts and sends that are not yet proven with the broker; each is null above.
  */
 
@@ -64,6 +65,9 @@ data class PublicOrderFeatures (
 
     @Json(name = "tradingSessions")
     val tradingSessions: kotlin.collections.List<kotlin.String>?,
+
+    @Json(name = "orderClasses")
+    val orderClasses: kotlin.collections.List<kotlin.String>? = null,
 
     /* Features Finatic accepts and sends that are not yet proven with the broker; each is null above. */
     @Json(name = "unverifiedFeatures")
