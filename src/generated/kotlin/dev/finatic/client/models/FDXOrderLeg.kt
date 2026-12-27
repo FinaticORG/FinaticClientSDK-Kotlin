@@ -25,7 +25,7 @@ import com.squareup.moshi.JsonClass
  *
  * @param assetType Asset type Known values: EQUITY, OPTION, CRYPTO, FOREX, FUTURE, FUTURE_OPTION, BOND, CFD, EVENT_CONTRACT.
  * @param legIndex Leg index (0 for single-leg)
- * @param quantity Requested quantity
+ * @param quantity 
  * @param securityId Symbol or instrument identifier
  * @param securityIdType Security ID type (SYMBOL, CUSIP, ISIN, etc.) Known values: SYMBOL, CUSIP, ISIN, CONTRACT_CODE.
  * @param side Order side (BUY, SELL) Known values: BUY, SELL, UNKNOWN.
@@ -63,9 +63,8 @@ data class FDXOrderLeg (
     @Json(name = "legIndex")
     val legIndex: kotlin.Int,
 
-    /* Requested quantity */
     @Json(name = "quantity")
-    val quantity: java.math.BigDecimal,
+    val quantity: java.math.BigDecimal?,
 
     /* Symbol or instrument identifier */
     @Json(name = "securityId")

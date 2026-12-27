@@ -123,6 +123,7 @@ src/generated/kotlin/dev/finatic/client/models/FDXTimeInForce.kt
 src/generated/kotlin/dev/finatic/client/models/FDXV1AccountEnvelope.kt
 src/generated/kotlin/dev/finatic/client/models/FDXV1AccountListEnvelope.kt
 src/generated/kotlin/dev/finatic/client/models/FDXV1BalanceListEnvelope.kt
+src/generated/kotlin/dev/finatic/client/models/FDXV1ResourceAvailability.kt
 src/generated/kotlin/dev/finatic/client/models/FDXV1TransactionListEnvelope.kt
 src/generated/kotlin/dev/finatic/client/models/FeatureSupportLevel.kt
 src/generated/kotlin/dev/finatic/client/models/FeeSummary.kt

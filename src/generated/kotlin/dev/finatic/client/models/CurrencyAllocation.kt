@@ -40,10 +40,10 @@ import com.squareup.moshi.JsonClass
  * @param totalValue 
  * @param unattributedValue 
  * @param missingAccountIds Ids of the missing accounts.
- * @param missingAccounts Accounts without a recent snapshot.
+ * @param missingAccounts Accounts without a recent (or any) snapshot.
  * @param openPositions Every open position (up to 500): valued ones first by absolute value, then the ones without a value.
  * @param openPositionsTotal Open positions before the row cap.
- * @param partial True when an account in scope that reports this currency has no snapshot in the last 7 days (stopped syncing) and was not removed. Weights then cover the observed accounts only.
+ * @param partial True when an account in scope that reports this currency has no snapshot in the last 7 days (stopped syncing) and was not removed, or has no snapshot yet (before its first refresh). Weights then cover the observed accounts only.
  */
 
 
@@ -98,7 +98,7 @@ data class CurrencyAllocation (
     @Json(name = "missingAccountIds")
     val missingAccountIds: kotlin.collections.List<kotlin.String>? = null,
 
-    /* Accounts without a recent snapshot. */
+    /* Accounts without a recent (or any) snapshot. */
     @Json(name = "missingAccounts")
     val missingAccounts: kotlin.Int? = 0,
 
@@ -110,7 +110,7 @@ data class CurrencyAllocation (
     @Json(name = "openPositionsTotal")
     val openPositionsTotal: kotlin.Int? = 0,
 
-    /* True when an account in scope that reports this currency has no snapshot in the last 7 days (stopped syncing) and was not removed. Weights then cover the observed accounts only. */
+    /* True when an account in scope that reports this currency has no snapshot in the last 7 days (stopped syncing) and was not removed, or has no snapshot yet (before its first refresh). Weights then cover the observed accounts only. */
     @Json(name = "partial")
     val partial: kotlin.Boolean? = false
 
