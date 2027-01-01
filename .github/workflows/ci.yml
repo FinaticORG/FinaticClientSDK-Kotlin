@@ -28,7 +28,7 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ matrix.java }}
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
       - name: Unit tests and build
         run: ./gradlew --no-daemon build # includes jacocoTestCoverageVerification (hand-written line coverage >= 94%)
       - name: Package publication (sources, javadoc, POM) to the local repository
@@ -44,7 +44,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
       - name: Start Prism mock
         run: mock/run.sh client
       - name: Smoke example
@@ -59,7 +59,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
       - name: Build the example app against this checkout (assembleDebug)
         run: ./gradlew --no-daemon -p examples/android-app assembleDebug
       - name: Check the APK
